@@ -1,0 +1,11 @@
+<% content_for :title, "Account" %>
+
+<h1 class="mb-6 text-3xl font-bold">Account</h1>
+
+<div class="card mb-8">
+  <p class="text-lg font-semibold"><%= @user.name %></p>
+  <p class="meta"><%= @user.email %></p>
+</div>
+
+<%= button_to "Delete account", user_path, method: :delete, class: "btn btn-danger",
+      form: { data: { turbo_confirm: "Delete your account and all of your links?" } } %>

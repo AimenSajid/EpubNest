@@ -1,0 +1,17 @@
+{
+  "ignored_warnings": [
+    {
+      "warning_type": "Cross-Site Scripting",
+      "warning_code": 4,
+      "fingerprint": "12ff2d529a24237ad2ff072837a3f859f9f24c53a0f12bfc0967e24025527004",
+      "check_name": "LinkToHref",
+      "message": "Potentially unsafe model attribute in `link_to` href",
+      "file": "app/views/links/show.html.erb",
+      "line": 11,
+      "code": "link_to(Current.user.links.find(params.expect(:id)).url, Current.user.links.find(params.expect(:id)).url, :target => \"_blank\", :rel => \"noopener\", :class => \"link\")",
+      "confidence": "Weak",
+      "note": "Link#url is validated against an anchored http/https regexp, so javascript: and other schemes can never be stored."
+    }
+  ],
+  "brakeman_version": "8.1.0"
+}

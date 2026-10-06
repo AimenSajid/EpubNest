@@ -1,0 +1,3 @@
+<%# Pass small: true for the compact version used on link cards. Sends the wanted state, not a flip. %>
+<%= button_to link.read? ? "Mark as unread" : "Mark as read", toggle_read_link_path(link),
+      method: :patch, params: { read: !link.read? }, class: local_assigns[:small] ? "btn btn-small" : "btn" %>

@@ -1,0 +1,23 @@
+<%= form_with(model: link, class: "max-w-xl") do |form| %>
+  <%= render "shared/errors", record: link %>
+
+  <div class="mb-4">
+    <%= form.label :title, class: "label" %>
+    <%= form.text_field :title, required: true, maxlength: 255, class: "input" %>
+  </div>
+
+  <div class="mb-4">
+    <%= form.label :url, "URL", class: "label" %>
+    <%= form.url_field :url, required: true, maxlength: 2048, pattern: "https?://.+", placeholder: "https://",
+          title: "A web address starting with http:// or https://", class: "input" %>
+  </div>
+
+  <div class="mb-4">
+    <%= form.label :note, class: "label" %>
+    <%= form.textarea :note, rows: 4, maxlength: 1000, placeholder: "Optional: why you saved it", class: "input" %>
+  </div>
+
+  <div class="my-6">
+    <%= form.submit class: "btn btn-primary" %>
+  </div>
+<% end %>

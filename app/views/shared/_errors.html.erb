@@ -1,0 +1,7 @@
+<% if record.errors.any? %>
+  <ul class="mb-5 list-disc rounded border border-accent bg-page py-3 pr-4 pl-9 text-accent">
+    <% record.errors.each do |error| %>
+      <li><%= error.full_message %></li>
+    <% end %>
+  </ul>
+<% end %>

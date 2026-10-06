@@ -1,0 +1,23 @@
+<% content_for :title, @link.title %>
+
+<article id="<%= dom_id @link %>">
+  <div class="mb-2 flex items-start justify-between gap-4">
+    <h1 class="text-3xl font-bold"><%= @link.title %></h1>
+    <% if @link.read? %><span class="badge mt-2 shrink-0">Read</span><% end %>
+  </div>
+  <p class="meta">
+    Saved <%= @link.created_at.to_fs(:long) %>
+  </p>
+  <p class="mt-4 break-all"><%= link_to @link.url, @link.url, target: "_blank", rel: "noopener", class: "link" %></p>
+  <% if @link.note.present? %>
+    <div class="mt-6 border-l-2 border-rule pl-4 italic"><%= simple_format(@link.note) %></div>
+  <% end %>
+</article>
+
+<div class="my-8 flex flex-wrap gap-2">
+  <%= link_to "Back to links", links_path, class: "btn" %>
+  <%= render "toggle_read", link: @link %>
+  <%= link_to "Edit", edit_link_path(@link), class: "btn" %>
+  <%= button_to "Delete", @link, method: :delete, class: "btn btn-danger",
+        form: { data: { turbo_confirm: "Remove this link from your list?" } } %>
+</div>

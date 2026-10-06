@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+/* Bookish palette: parchment paper, ink text, oxblood accent. Each color becomes
+   a utility (bg-paper, text-ink, border-rule, ...). Dark mode follows the OS by
+   swapping the values below, so views never need dark: variants. */
+@theme {
+  --color-paper: #f6f0e1;
+  --color-page: #fffcf4;
+  --color-ink: #2b2118;
+  --color-muted: #7a6a58;
+  --color-rule: #d8ccb4;
+  --color-accent: #7b2d26;
+  --color-accent-deep: #5e211c;
+  --color-on-accent: #fffcf4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: #1b1612;
+    --color-page: #251e18;
+    --color-ink: #ece3d0;
+    --color-muted: #a8977f;
+    --color-rule: #43382d;
+    --color-accent: #d9896c;
+    --color-accent-deep: #e9a68c;
+    --color-on-accent: #1b1612;
+  }
+}
+
+/* Reusable pieces built from Tailwind utilities. Anything used only once is
+   written as utilities directly in the view. */
+@layer components {
+  .btn {
+    @apply inline-block cursor-pointer rounded border border-rule bg-page px-4 py-2 font-medium text-ink no-underline hover:border-muted;
+  }
+
+  .btn-primary {
+    @apply border-accent bg-accent text-on-accent hover:border-accent-deep hover:bg-accent-deep;
+  }
+
+  .btn-danger {
+    @apply text-accent hover:border-accent;
+  }
+
+  .btn-small {
+    @apply px-2.5 py-1 text-sm;
+  }
+
+  .label {
+    @apply mb-1 block font-semibold;
+  }
+
+  .input {
+    @apply w-full rounded border border-rule bg-page px-3 py-2 text-ink focus:outline-2 focus:outline-offset-1 focus:outline-accent;
+  }
+
+  .card {
+    @apply rounded border border-rule bg-page px-5 py-4;
+  }
+
+  .link {
+    @apply text-accent underline-offset-2 hover:text-accent-deep hover:underline;
+  }
+
+  .meta {
+    @apply text-sm text-muted;
+  }
+
+  .badge {
+    @apply rounded-full border border-rule px-2 py-0.5 text-xs tracking-wide text-muted uppercase;
+  }
+
+  .tab {
+    @apply border-b-2 border-transparent pb-1 text-muted hover:text-ink;
+  }
+
+  .tab-active {
+    @apply border-accent text-ink;
+  }
+
+  .empty {
+    @apply rounded border border-dashed border-rule bg-page p-8 text-center text-muted;
+  }
+
+  /* Rails wraps fields that failed validation in this div. */
+  .field_with_errors {
+    @apply contents;
+  }
+
+  .field_with_errors .input {
+    @apply border-accent;
+  }
+}

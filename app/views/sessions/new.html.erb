@@ -1,0 +1,21 @@
+<% content_for :title, "Sign in" %>
+
+<h1 class="mb-6 text-3xl font-bold">Sign in</h1>
+
+<%= form_with url: session_path, class: "max-w-xl" do |form| %>
+  <div class="mb-4">
+    <%= form.label :email, class: "label" %>
+    <%= form.email_field :email, required: true, maxlength: 255, autofocus: true, autocomplete: "username", value: params[:email], class: "input" %>
+  </div>
+
+  <div class="mb-4">
+    <%= form.label :password, class: "label" %>
+    <%= form.password_field :password, required: true, autocomplete: "current-password", maxlength: 72, class: "input" %>
+  </div>
+
+  <div class="my-6">
+    <%= form.submit "Sign in", class: "btn btn-primary" %>
+  </div>
+<% end %>
+
+<p>No account yet? <%= link_to "Sign up", sign_up_path, class: "link" %></p>
