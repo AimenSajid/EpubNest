@@ -40,7 +40,7 @@ RSpec.describe "Books", type: :request do
         get book_path(book)
 
         expect(response).to have_http_status(:ok)
-        expect(response.body).to include("First book", "Jane Writer", edit_book_path(book))
+        expect(response.body).to include("First book", "Jane Writer", read_book_path(book), edit_book_path(book))
       end
     end
 
@@ -70,12 +70,23 @@ RSpec.describe "Books", type: :request do
     context "when signed in as the owner" do
       before { sign_in(user) }
 
-      it "sends the EPUB" do
+      it "redirects to a short-lived link that downloads the EPUB" do
         get file_book_path(book)
+        follow_redirect!
 
-        expect(response).to have_http_status(:ok)
-        expect(response.media_type).to eq("application/epub+zip")
+        expect(request.path).to start_with("/rails/active_storage/disk/")
         expect(response.body).to eq(book.epub.download)
+      end
+
+      it "gives a link that stops working after 5 minutes" do
+        get file_book_path(book)
+        link = response.location
+
+        travel 6.minutes do
+          get link
+        end
+
+        expect(response).to have_http_status(:not_found)
       end
     end
 
@@ -93,6 +104,40 @@ RSpec.describe "Books", type: :request do
     context "when signed out" do
       it "sends you to sign in" do
         get file_book_path(book)
+
+        expect(response).to redirect_to(new_session_path)
+      end
+    end
+  end
+
+  describe "GET /books/:id/read" do
+    let(:book) { create_book(user: user) }
+
+    context "when signed in as the owner" do
+      before { sign_in(user) }
+
+      it "shows the reader, pointed at the book's file" do
+        get read_book_path(book)
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include(%(data-controller="reader"), %(data-reader-url-value="#{file_book_path(book)}"))
+      end
+    end
+
+    context "when signed in as someone else" do
+      before { sign_in(create_user) }
+
+      it "acts as if the book doesn't exist" do
+        get read_book_path(book)
+
+        expect(response).to redirect_to(root_path)
+        expect(flash[:alert]).to eq("We couldn't find what you were looking for.")
+      end
+    end
+
+    context "when signed out" do
+      it "sends you to sign in" do
+        get read_book_path(book)
 
         expect(response).to redirect_to(new_session_path)
       end

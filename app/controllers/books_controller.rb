@@ -1,6 +1,9 @@
 class BooksController < ApplicationController
+  # Gives Active Storage the host it needs to build the disk service's file URLs.
+  include ActiveStorage::SetCurrent
+
   allow_unauthenticated_access only: :index
-  before_action :set_book, only: %i[ show edit update destroy file ]
+  before_action :set_book, only: %i[ show edit update destroy file read ]
 
   # Signed-out visitors get the welcome page instead of being sent to sign in.
   def index
@@ -10,6 +13,9 @@ class BooksController < ApplicationController
   end
 
   def show
+  end
+
+  def read
   end
 
   def new
@@ -45,9 +51,10 @@ class BooksController < ApplicationController
     end
   end
 
-  # Sent through here rather than a signed Active Storage URL, which would work for anyone who had it.
+  # The owner check happens here; the link it redirects to expires in 5 minutes, so it's useless if shared.
+  # Active Storage streams the file from there, so a 50 MB book never sits in this app's memory.
   def file
-    send_data @book.epub.download, filename: @book.epub.filename.to_s, type: "application/epub+zip", disposition: :inline
+    redirect_to @book.epub.url(expires_in: 5.minutes, disposition: :inline)
   end
 
   private

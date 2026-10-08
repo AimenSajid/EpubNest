@@ -67,6 +67,8 @@ RSpec.configure do |config|
 
   # Shared helpers from spec/support/helpers.rb.
   config.include SpecHelpers
+  # travel / travel_to, for checking things that expire.
+  config.include ActiveSupport::Testing::TimeHelpers
 
   # Uploaded files land in tmp/storage (config/storage.yml); clear them after each run.
   config.after(:suite) { FileUtils.rm_rf(Dir["#{ActiveStorage::Blob.service.root}/*"]) }

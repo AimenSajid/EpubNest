@@ -1,0 +1,19 @@
+<% content_for :title, @book.title %>
+<%# epub.js builds the page in JavaScript; a cached copy restored by Turbo would be a dead reader. %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+
+<%= tag.div data: { controller: "reader", reader_url_value: file_book_path(@book), action: "keydown@window->reader#turn" } do %>
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
+    <%= link_to "Back to book", @book, class: "link" %>
+    <select data-reader-target="chapters" data-action="reader#jump" aria-label="Chapters" class="input w-auto" hidden>
+      <option value="">Chapters</option>
+    </select>
+  </div>
+
+  <div data-reader-target="viewer" class="card h-[75vh]"></div>
+
+  <div class="mt-4 flex justify-between">
+    <button type="button" data-action="reader#prev" class="btn">Previous</button>
+    <button type="button" data-action="reader#next" class="btn">Next</button>
+  </div>
+<% end %>

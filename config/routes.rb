@@ -1,7 +1,10 @@
 Rails.application.routes.draw do
   resource :session
   resources :books do
-    get :file, on: :member
+    member do
+      get :file
+      get :read
+    end
   end
   resources :links do
     patch :toggle_read, on: :member # on: :member tells Rails that a custom route is for one specific record, so its URL includes that record's :id

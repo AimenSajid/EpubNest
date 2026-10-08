@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Stack
 
-Rails 8.1 on Ruby 4.0, SQLite, Propshaft + importmap + Hotwire + Tailwind v4 via `tailwindcss-rails` (no Node build step). Tests use **RSpec** (`rspec-rails ~> 8.0`). Uploaded EPUBs use **Active Storage** on local disk (`config/storage.yml`: `storage/`, and `tmp/storage` in test) and `rubyzip` to read their metadata. The app was generated lean, so it has no Minitest, Solid Cache/Queue/Cable, Action Cable, Action Text, mailers, jbuilder, Kamal, Thruster or Docker. Those frameworks are commented out in `config/application.rb`. It follows the patterns of the Posts app (`~/projects/Day4/blog_app`).
+Rails 8.1 on Ruby 4.0, SQLite, Propshaft + importmap + Hotwire + Tailwind v4 via `tailwindcss-rails` (no Node build step). Tests use **RSpec** (`rspec-rails ~> 8.0`). The reader uses **epub.js 0.3.93** and **JSZip 3.10.1**, saved as their prebuilt UMD files in `vendor/javascript`, not split builds from `bin/importmap pin`. jspm's version needs 18 pins, one with a `#` in its URL. Each UMD file sets a global, so `reader_controller.js` imports `"jszip"` before `"epubjs"`, then uses `window.ePub`. Uploaded EPUBs use **Active Storage** on local disk (`config/storage.yml`: `storage/`, and `tmp/storage` in test) and `rubyzip` to read their metadata. The app was generated lean, so it has no Minitest, Solid Cache/Queue/Cable, Action Cable, Action Text, mailers, jbuilder, Kamal, Thruster or Docker. Those frameworks are commented out in `config/application.rb`. It follows the patterns of the Posts app (`~/projects/Day4/blog_app`).
 
 ## Commands
 
@@ -51,9 +51,12 @@ SQLite ignores `limit:`, which is why lengths are CHECK constraints.
 - `root` is `books#index`, titled "My library": the user's books, newest first.
 - `BooksController` (HTML only) has index/show/new/create/edit/update/destroy plus `file`.
   - Create takes only the EPUB (`expect_form(:book, [ :epub ])`); edit changes only title and author.
-  - `file` sends the EPUB with `send_data` behind `set_book`, so the app never hands out a signed Active Storage URL anyone could reuse.
+  - `file` checks ownership with `set_book`, then redirects to `@book.epub.url(expires_in: 5.minutes)` (`ActiveStorage::SetCurrent` supplies the host).
+    - Active Storage streams the file from there, so a 50 MB book never sits in app memory, and a shared link is useless after 5 minutes.
+    - Don't link to `rails_blob_path`: those signed URLs never expire.
+    - The redirect can't use `fresh_when`, because a cached 302 would point at an expired link. The reader downloads the whole EPUB once per open.
 - `links#index` at `/links`, titled "My links", shows `Current.user.links.recent.filtered(params[:filter])` with All / Unread / Read tabs (`ApplicationHelper#filter_tab`).
-- Routes: `resources :books` plus a `get :file` member route; `resources :links` plus a `patch :toggle_read` member route; `resource :user, only: %i[ show destroy ]` (singular, `/user`); sign-up at `GET/POST /sign_up` (`RegistrationsController`).
+- Routes: `resources :books` plus `file` and `read` member routes; `resources :links` plus a `patch :toggle_read` member route; `resource :user, only: %i[ show destroy ]` (singular, `/user`); sign-up at `GET/POST /sign_up` (`RegistrationsController`).
 - `/user` is the signed-in user's Account page (name, email, Delete account). `UsersController` uses `@user = Current.user`, and the URL has no id, so nobody can reach another user's account.
 - Ownership is enforced by scoping: `set_book` / `set_link` are `Current.user.books.find(id)` / `Current.user.links.find(id)`. Someone else's record raises `RecordNotFound` and is handled like a missing one, so the app doesn't reveal it exists.
   - There is no separate owner guard and no `current_user?` helper.
@@ -68,6 +71,11 @@ SQLite ignores `limit:`, which is why lengths are CHECK constraints.
   - Signed out: `request_authentication` answers 401 to JSON.
   - Auth is still the session cookie, so writes need the CSRF token (`X-CSRF-Token` from the meta tag). There are no API tokens.
 - Views:
+  - `books/read` is the reader: a `reader` Stimulus controller (`app/javascript/controllers/reader_controller.js`) with Previous / Next buttons, ← / → keys and a Chapters menu.
+    - epub.js downloads the whole EPUB once from `file_book_path` (`openAs: "epub"`, since that URL has no `.epub` extension) and renders it one page at a time in a sandboxed iframe, with the book's scripts disabled.
+    - `matchAppColors` injects CSS into the book (`rendition.themes.default`): a transparent background and every element in the page's `ink` color, so the book's own black text never sits on the dark-mode background. Increment 3's light/dark setting will replace this.
+    - Keys pressed while the book has focus fire inside its iframe, so `rendition.on("keydown")` forwards them to `turn` too.
+    - The page sets `turbo-cache-control: no-cache`, and `disconnect` destroys the book, so a Turbo restore never shows a dead reader.
   - `books/_book` is the card in the library; like `links/_link`, its title's `::after` layer makes the whole card open the show page.
   - `links/_link` is the card on the links page. The whole card opens the link's show page: the title's `::after` layer stretches over it. Only the site name opens the saved URL, in a new tab; it and the toggle sit above that layer with `relative z-10`. Read links are dimmed and show a "Read" badge.
   - `links/_toggle_read` is the toggle button; pass `small: true` for the compact card version.
@@ -113,7 +121,7 @@ Built from `bin/rails generate authentication` and adapted as in the Posts app:
 - **No duplicate examples:** one example per request outcome. Every signed-in-only action still gets its own signed-out example, and every per-book or per-link action its own "someone else's" example, which expects the not-found redirect.
 - **Coverage:**
   - `User`, `Book` and `Link` validations, DB constraints and scopes, plus `Book` metadata reading;
-  - every `BooksController` action, including `file` and the empty upload form;
+  - every `BooksController` action, including `file` (the download, and its link expiring after 5 minutes) and the empty upload form;
   - every `LinksController` action, including the filter tabs and toggle_read both ways and from a stale tab;
   - the account page and account deletion (with its books and links);
   - error handling for a missing record, an unknown URL and empty forms;

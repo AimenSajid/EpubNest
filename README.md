@@ -8,6 +8,7 @@ Everything is private. You only ever see your own books and links, and nobody el
 
 - Sign up, sign in and sign out
 - Upload an EPUB (up to 50 MB) to your library. The title and author are read from the book, and you can edit them afterwards
+- Read a book in the browser, one page at a time, with Previous / Next buttons, the arrow keys, or the chapter menu
 - Save a link with a title, a URL and an optional note about why you saved it
 - Mark a link as read or unread, from the list or from the link's own page
 - Filter your list by All, Unread or Read
@@ -24,6 +25,7 @@ That's deliberately all there is. No tags, no search, no fetching page titles au
 - SQLite
 - Active Storage for uploaded EPUBs, kept on the local disk, and `rubyzip` to read their metadata
 - Hotwire (Turbo and Stimulus) with importmap, so there's no Node or JavaScript build step
+- [epub.js](https://github.com/futurepress/epub.js) to show the books, with JSZip to unpack them in the browser
 - Tailwind CSS v4 through `tailwindcss-rails`
 - RSpec for tests
 - Rails' built-in authentication generator and `has_secure_password` (bcrypt)
@@ -97,7 +99,7 @@ A few decisions worth knowing about if you're reading the code:
 
 You also can't save the same URL twice, though two different people can save the same one.
 
-**Privacy comes from scoping, not from checks.** Books and links are always looked up through `Current.user`. If you try to open someone else's, it simply isn't found, and the app sends you home with a "couldn't find that" message. It doesn't even admit it exists. The EPUB file itself is sent through the app (`/books/:id/file`) rather than a shareable storage URL, so it's private too. The account page lives at `/user` with no id in the URL, so there's no way to reach anyone else's.
+**Privacy comes from scoping, not from checks.** Books and links are always looked up through `Current.user`. If you try to open someone else's, it simply isn't found, and the app sends you home with a "couldn't find that" message. It doesn't even admit it exists. The EPUB file is private too. `/books/:id/file` checks that the book is yours, then hands you a download link that stops working after 5 minutes, so there's no point sharing it. The account page lives at `/user` with no id in the URL, so there's no way to reach anyone else's.
 
 **Things that belong together happen together.** Signing up creates the user and their session in one transaction, and deleting an account removes the user, their books, their links and the current session in one. If any step fails, nothing changes.
 
