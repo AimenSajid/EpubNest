@@ -1,11 +1,7 @@
 class LinksController < ApplicationController
-  allow_unauthenticated_access only: :index
   before_action :set_link, only: %i[ show edit update destroy toggle_read ]
 
-  # Signed-out visitors get the welcome page instead of being sent to sign in. JSON has no welcome page.
   def index
-    return request.format.json? ? request_authentication : render(:welcome) unless authenticated?
-
     @links = Current.user.links.recent.filtered(params[:filter])
 
     respond_to do |format|

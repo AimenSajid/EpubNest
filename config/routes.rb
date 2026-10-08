@@ -1,7 +1,10 @@
 Rails.application.routes.draw do
   resource :session
+  resources :books do
+    get :file, on: :member
+  end
   resources :links do
-    patch :toggle_read, on: :member
+    patch :toggle_read, on: :member # on: :member tells Rails that a custom route is for one specific record, so its URL includes that record's :id
   end
   resource :user, only: %i[ show destroy ]
   get "sign_up", to: "registrations#new", as: :sign_up
@@ -10,7 +13,7 @@ Rails.application.routes.draw do
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
   get "up" => "rails/health#show", as: :rails_health_check
 
-  root "links#index"
+  root "books#index"
 
   # Any other URL goes back home with a message. Must stay last. /rails/* is left
   # alone because Rails' built-in routes (health check, dev info pages) live there.

@@ -42,14 +42,10 @@ RSpec.describe "Links", type: :request do
     end
 
     context "when signed out" do
-      it "shows the welcome page asking you to sign in, without anyone's links" do
-        create_link(title: "Someone's link")
-
+      it "sends you to sign in" do
         get links_path
 
-        expect(response).to have_http_status(:ok)
-        expect(response.body).to include("Sign in to start your reading list.")
-        expect(response.body).not_to include("Someone&#39;s link")
+        expect(response).to redirect_to(new_session_path)
       end
     end
   end
@@ -71,7 +67,7 @@ RSpec.describe "Links", type: :request do
     end
 
     context "when signed out" do
-      it "answers unauthorized instead of showing the welcome page" do
+      it "answers unauthorized" do
         get links_path, as: :json
 
         expect(response).to have_http_status(:unauthorized)

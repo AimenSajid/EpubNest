@@ -1,0 +1,12 @@
+<% content_for :title, "My library" %>
+
+<div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+  <h1 class="text-3xl font-bold">My library</h1>
+  <%= link_to "Add a book", new_book_path, class: "btn btn-primary" %>
+</div>
+
+<% if @books.any? %>
+  <div class="grid gap-4 sm:grid-cols-2"><%= render @books %></div>
+<% else %>
+  <p class="empty">No books yet. <%= link_to "Add a book", new_book_path, class: "link" %>.</p>
+<% end %>

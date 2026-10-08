@@ -1,1 +1,5 @@
 en:
+  activerecord:
+    attributes:
+      book:
+        epub: "File"

@@ -1,0 +1,23 @@
+<% content_for :title, "Edit book" %>
+
+<h1 class="mb-6 text-3xl font-bold">Edit book</h1>
+
+<%= form_with(model: @book, class: "max-w-xl") do |form| %>
+  <%= render "shared/errors", record: @book %>
+
+  <div class="mb-4">
+    <%= form.label :title, class: "label" %>
+    <%= form.text_field :title, required: true, maxlength: 255, class: "input" %>
+  </div>
+
+  <div class="mb-4">
+    <%= form.label :author, class: "label" %>
+    <%= form.text_field :author, maxlength: 255, class: "input" %>
+  </div>
+
+  <div class="my-6">
+    <%= form.submit class: "btn btn-primary" %>
+  </div>
+<% end %>
+
+<p><%= link_to "Back to book", @book, class: "link" %></p>

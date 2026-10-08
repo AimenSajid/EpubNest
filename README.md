@@ -1,17 +1,18 @@
 # Reading List
 
-I always have a pile of tabs open for articles I mean to read "later", and later never really comes. This is a small Rails app that fixes that for me. You save a link with a title and an optional note, and once you've read it you tick it off. That's it.
+I always have a pile of tabs open for articles I mean to read "later", and later never really comes. This is a small Rails app that fixes that for me. You save a link with a title and an optional note, and once you've read it you tick it off. It's also becoming a place to read books: upload an EPUB and it goes into your library.
 
-Every reading list is private. You only ever see your own links, and nobody else can open them, even if they guess the URL.
+Everything is private. You only ever see your own books and links, and nobody else can open them, even if they guess the URL.
 
 ## What it does
 
 - Sign up, sign in and sign out
+- Upload an EPUB (up to 50 MB) to your library. The title and author are read from the book, and you can edit them afterwards
 - Save a link with a title, a URL and an optional note about why you saved it
 - Mark a link as read or unread, from the list or from the link's own page
 - Filter your list by All, Unread or Read
 - Edit or delete links
-- Delete your account, which also removes all of your links
+- Delete your account, which also removes all of your books and links
 
 Read links fade out a little and get a small "Read" badge, so you can see at a glance what's left. Links open in a new tab, so your list stays where it was.
 
@@ -21,6 +22,7 @@ That's deliberately all there is. No tags, no search, no fetching page titles au
 
 - Ruby 4.0.7 and Rails 8.1
 - SQLite
+- Active Storage for uploaded EPUBs, kept on the local disk, and `rubyzip` to read their metadata
 - Hotwire (Turbo and Stimulus) with importmap, so there's no Node or JavaScript build step
 - Tailwind CSS v4 through `tailwindcss-rails`
 - RSpec for tests
@@ -44,7 +46,7 @@ bin/dev
 
 This runs the Rails server and the Tailwind watcher together, so CSS changes rebuild as you save. Open http://localhost:3000 and sign up to create your first account. If port 3000 is already taken, `PORT=3001 bin/dev` works too.
 
-There's no seed data, so you'll start with an empty list.
+There's no seed data, so you'll start with an empty library. Free EPUBs to try are at [Project Gutenberg](https://www.gutenberg.org).
 
 ## Running the tests
 
@@ -52,11 +54,12 @@ There's no seed data, so you'll start with an empty list.
 bundle exec rspec
 ```
 
-There are model specs for `User` and `Link`, and request specs that go through every page the way a browser would. The specs cover:
+There are model specs for `User`, `Book` and `Link`, and request specs that go through every page the way a browser would. The specs cover:
 
 - validations and database constraints
+- reading an EPUB's title and author, and rejecting files that aren't EPUBs, are too big or can't be read
 - the read/unread scopes and filters
-- that one user can never see or change another user's links
+- that one user can never see, download or change another user's books or links
 - sign-in redirects
 - error handling (bad ids, unknown pages, empty forms)
 - the JSON responses and their status codes
@@ -71,9 +74,10 @@ The test style is written down in `.claude/spec-conventions.md`. The short versi
 
 ## How it's put together
 
-There are three models:
+There are four models:
 
-- **User** has a name, an email and a password. It has many links and many sessions.
+- **User** has a name, an email and a password. It has many books, links and sessions.
+- **Book** has a title, an optional author and an attached EPUB file. It belongs to a user.
 - **Session** is one row per signed-in browser, and it's what the login cookie points to.
 - **Link** has a title, a URL, an optional note and a `read` flag. It belongs to a user.
 
@@ -85,15 +89,17 @@ A few decisions worth knowing about if you're reading the code:
 |---|---|
 | Name | 50 characters |
 | Email | 255 characters |
+| Book title and author | 255 characters each |
+| EPUB file | 50 MB, must be a readable EPUB |
 | Link title | 255 characters |
 | Link URL | 2048 characters, `http://` or `https://` only |
 | Link note | 1000 characters, optional |
 
 You also can't save the same URL twice, though two different people can save the same one.
 
-**Privacy comes from scoping, not from checks.** Links are always looked up through `Current.user.links`. If you try to open someone else's link, it simply isn't found, and the app sends you home with a "couldn't find that" message. It doesn't even admit the link exists. The account page lives at `/user` with no id in the URL, so there's no way to reach anyone else's.
+**Privacy comes from scoping, not from checks.** Books and links are always looked up through `Current.user`. If you try to open someone else's, it simply isn't found, and the app sends you home with a "couldn't find that" message. It doesn't even admit it exists. The EPUB file itself is sent through the app (`/books/:id/file`) rather than a shareable storage URL, so it's private too. The account page lives at `/user` with no id in the URL, so there's no way to reach anyone else's.
 
-**Things that belong together happen together.** Signing up creates the user and their session in one transaction, and deleting an account removes the user, their links and the current session in one. If any step fails, nothing changes.
+**Things that belong together happen together.** Signing up creates the user and their session in one transaction, and deleting an account removes the user, their books, their links and the current session in one. If any step fails, nothing changes.
 
 **Errors don't crash the page.** These all redirect you somewhere sensible with a short message:
 
@@ -148,4 +154,4 @@ There are no API tokens for outside programs.
 
 ## What's not included
 
-Password reset needs email, and the app doesn't send any, so it isn't there. Editing your account isn't either. The app was also generated without the parts of Rails it doesn't use: no mailers, no background job, cache or cable databases, no file uploads, no rich text, and no Docker or Kamal deploy setup. If any of those become useful later, they can be added back.
+Password reset needs email, and the app doesn't send any, so it isn't there. Editing your account isn't either. The app was also generated without the parts of Rails it doesn't use: no mailers, no background job, cache or cable databases, no rich text, and no Docker or Kamal deploy setup. If any of those become useful later, they can be added back.

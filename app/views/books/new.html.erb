@@ -1,0 +1,19 @@
+<% content_for :title, "Add a book" %>
+
+<h1 class="mb-6 text-3xl font-bold">Add a book</h1>
+
+<%= form_with(model: @book, class: "max-w-xl") do |form| %>
+  <%= render "shared/errors", record: @book %>
+
+  <div class="mb-4">
+    <%= form.label :epub, "EPUB file", class: "label" %>
+    <%= form.file_field :epub, required: true, accept: ".epub,application/epub+zip", class: "input" %>
+    <p class="meta mt-1">Up to 50 MB</p>
+  </div>
+
+  <div class="my-6">
+    <%= form.submit "Add book", class: "btn btn-primary" %>
+  </div>
+<% end %>
+
+<p><%= link_to "Back to library", books_path, class: "link" %></p>

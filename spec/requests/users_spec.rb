@@ -25,16 +25,19 @@ RSpec.describe "Users", type: :request do
   end
 
   describe "DELETE /user" do
-    before { create_link(user: user) }
+    before do
+      create_book(user: user)
+      create_link(user: user)
+    end
 
     context "when signed in" do
       before { sign_in(user) }
 
-      it "deletes your account with its links and signs you out" do
-        expect { delete user_path }.to change(User, :count).by(-1).and change(Link, :count).by(-1)
+      it "deletes your account with its books and links and signs you out" do
+        expect { delete user_path }.to change(User, :count).by(-1).and change(Book, :count).by(-1).and change(Link, :count).by(-1)
 
         expect(response).to redirect_to(new_session_path)
-        expect(flash[:notice]).to eq("Your account and links were deleted.")
+        expect(flash[:notice]).to eq("Your account, books and links were deleted.")
         expect(cookies[:session_id]).to be_blank
       end
     end

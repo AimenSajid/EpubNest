@@ -2,6 +2,9 @@
 module SpecHelpers
   PASSWORD = "secret123"
 
+  # Zip64 headers push an EPUB's mimetype entry past where file-type detection looks for it.
+  Zip.write_zip64_support = false
+
   # An unsaved, valid user. Pass only the attributes a test cares about, e.g. build_user(email: nil).
   def build_user(**attributes)
     User.new({ name: "Aimen", email: "user-#{SecureRandom.hex(4)}@example.com", password: PASSWORD }.merge(attributes))
@@ -20,8 +23,50 @@ module SpecHelpers
     build_link(**attributes).tap(&:save!)
   end
 
+  # An unsaved book with a generated EPUB attached, owned by an unsaved user unless one is given.
+  def build_book(**attributes)
+    Book.new({ user: build_user, epub: epub_upload }.merge(attributes))
+  end
+
+  def create_book(**attributes)
+    build_book(**attributes).tap(&:save!)
+  end
+
+  # A tiny EPUB built on the fly with only the parts the app reads. Pass container: false for a broken one.
+  def epub_upload(title: "A Good Book", author: "Jane Writer", filename: "a-good-book.epub", container: true)
+    metadata = { title:, creator: author }.compact.map { |field, value| "<dc:#{field}>#{value}</dc:#{field}>" }.join
+
+    upload(filename, "application/epub+zip") do |path|
+      Zip::OutputStream.open(path) do |zip|
+        # Stored uncompressed and first, where file-type detection looks for it.
+        zip.put_next_entry("mimetype", "", nil, Zip::Entry::STORED)
+        zip.write "application/epub+zip"
+        if container
+          zip.put_next_entry("META-INF/container.xml")
+          zip.write %(<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf"/></rootfiles></container>)
+        end
+        zip.put_next_entry("OEBPS/content.opf")
+        zip.write %(<package xmlns="http://www.idpf.org/2007/opf"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/">#{metadata}</metadata></package>)
+      end
+    end
+  end
+
+  def pdf_upload
+    upload("notes.pdf", "application/pdf") { |path| File.write(path, "%PDF-1.4\n%%EOF\n") }
+  end
+
   # Signs in through the real sign-in form, so only works in request specs.
   def sign_in(user)
     post session_path, params: { email: user.email, password: PASSWORD }
+  end
+
+  private
+
+  # An uploaded file whose contents the block writes. Rack::Test copies it, so the temp file can go.
+  def upload(filename, content_type)
+    Tempfile.create([ "upload", File.extname(filename) ]) do |file|
+      yield file.path
+      Rack::Test::UploadedFile.new(file.path, content_type, original_filename: filename)
+    end
   end
 end

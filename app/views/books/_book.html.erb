@@ -1,0 +1,7 @@
+<%# The title's ::after layer stretches over the whole card, so clicking anywhere opens the book's page. %>
+<article id="<%= dom_id book %>" class="card relative hover:border-muted">
+  <h2 class="text-lg font-semibold">
+    <%= link_to book.title, book, class: "after:absolute after:inset-0 hover:text-accent" %>
+  </h2>
+  <p class="meta"><%= book.byline %> · added <%= time_ago_in_words(book.created_at) %> ago</p>
+</article>

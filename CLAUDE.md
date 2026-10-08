@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Stack
 
-Rails 8.1 on Ruby 4.0, SQLite, Propshaft + importmap + Hotwire + Tailwind v4 via `tailwindcss-rails` (no Node build step). Tests use **RSpec** (`rspec-rails ~> 8.0`). The app was generated lean, so it has no Minitest, Solid Cache/Queue/Cable, Action Cable, Active Storage, Action Text, mailers, jbuilder, Kamal, Thruster or Docker. Those frameworks are commented out in `config/application.rb`. It follows the patterns of the Posts app (`~/projects/Day4/blog_app`).
+Rails 8.1 on Ruby 4.0, SQLite, Propshaft + importmap + Hotwire + Tailwind v4 via `tailwindcss-rails` (no Node build step). Tests use **RSpec** (`rspec-rails ~> 8.0`). Uploaded EPUBs use **Active Storage** on local disk (`config/storage.yml`: `storage/`, and `tmp/storage` in test) and `rubyzip` to read their metadata. The app was generated lean, so it has no Minitest, Solid Cache/Queue/Cable, Action Cable, Action Text, mailers, jbuilder, Kamal, Thruster or Docker. Those frameworks are commented out in `config/application.rb`. It follows the patterns of the Posts app (`~/projects/Day4/blog_app`).
 
 ## Commands
 
@@ -19,7 +19,11 @@ bin/ci                                     # setup, rubocop, bundler-audit, impo
 
 ## Domain
 
-- `User` (name, email, password via `has_secure_password`) `has_many :links` and `has_many :sessions`, both `dependent: :destroy`.
+- `User` (name, email, password via `has_secure_password`) `has_many :books`, `:links` and `:sessions`, all `dependent: :destroy`.
+- `Book` (title, author) `belongs_to :user` and `has_one_attached :epub`.
+  - On create, `read_metadata` opens the EPUB with rubyzip, follows `META-INF/container.xml` to the package file, and fills `title` from `dc:title` (falling back to the filename) and `author` from `dc:creator`.
+  - The file must be `application/epub+zip` or `application/zip` (Marcel sees some EPUBs as plain zips), at most `MAX_EPUB_SIZE` (50 MB, which the error message is built from), and readable. One custom validation gives one message per problem.
+  - `recent` scope; `byline` falls back to "Unknown author".
 - `Session` (user_agent, ip_address) `belongs_to :user`, with one row per signed-in browser.
 - `Link` (title, url, note, read) `belongs_to :user`. `note` is optional and `read` defaults to false.
 - `Link` scopes: `recent`, `unread`, `already_read` (not `read`, because that would clash with the attribute). `Link.filtered(name)` maps `?filter=unread|read` to a scope; any other value returns `all`. `Link#host` is used for display and falls back to the full URL if parsing fails.
@@ -31,6 +35,9 @@ Rules are enforced at all three layers:
 | `users.name` | `required`, `maxlength` 50 | presence, length ≤ 50 | `null: false`, CHECK ≤ 50 |
 | `users.email` | `required`, `maxlength` 255 | presence, format, uniqueness, length ≤ 255; normalized with strip + downcase | `null: false`, unique index, CHECK ≤ 255 |
 | `users.password_digest` | `required`, `maxlength` 72 | `has_secure_password` | `null: false` |
+| `books.title` | `required`, `maxlength` 255 (edit form) | presence, length ≤ 255 | `null: false`, CHECK ≤ 255 |
+| `books.author` | `maxlength` 255 | length ≤ 255 | CHECK ≤ 255 (nullable) |
+| `books.epub` | `required`, `accept=".epub,application/epub+zip"` | attached, EPUB type, ≤ 50 MB, readable | — |
 | `links.title` | `required`, `maxlength` 255 | presence, length ≤ 255 | `null: false`, CHECK ≤ 255 |
 | `links.url` | `required`, `maxlength` 2048, `pattern="https?://.+"` | presence, length ≤ 2048, anchored http/https format, uniqueness scoped to user; normalized with strip | `null: false`, CHECK ≤ 2048, unique index on `[user_id, url]` (it also serves `user_id` lookups, so there is no separate index) |
 | `links.note` | `maxlength` 1000 | length ≤ 1000 | CHECK ≤ 1000 (nullable) |
@@ -40,23 +47,28 @@ SQLite ignores `limit:`, which is why lengths are CHECK constraints.
 
 ## Web layer
 
-- **Reading lists are private.** A user only ever sees their own links. Signed-out visitors to `/` get `links/welcome` (an empty list with Sign in / Sign up buttons) instead of a redirect; every other page except sign-in and sign-up requires sign-in.
-- `root` is `links#index`, titled "My links". It shows `Current.user.links.recent.filtered(params[:filter])` with All / Unread / Read tabs (`ApplicationHelper#filter_tab`).
-- Routes: `resources :links` plus a `patch :toggle_read` member route; `resource :user, only: %i[ show destroy ]` (singular, `/user`); sign-up at `GET/POST /sign_up` (`RegistrationsController`).
+- **Everything is private.** A user only ever sees their own books and links. Signed-out visitors to `/` get `books/welcome` (Sign in / Sign up buttons) instead of a redirect; every other page except sign-in and sign-up requires sign-in.
+- `root` is `books#index`, titled "My library": the user's books, newest first.
+- `BooksController` (HTML only) has index/show/new/create/edit/update/destroy plus `file`.
+  - Create takes only the EPUB (`expect_form(:book, [ :epub ])`); edit changes only title and author.
+  - `file` sends the EPUB with `send_data` behind `set_book`, so the app never hands out a signed Active Storage URL anyone could reuse.
+- `links#index` at `/links`, titled "My links", shows `Current.user.links.recent.filtered(params[:filter])` with All / Unread / Read tabs (`ApplicationHelper#filter_tab`).
+- Routes: `resources :books` plus a `get :file` member route; `resources :links` plus a `patch :toggle_read` member route; `resource :user, only: %i[ show destroy ]` (singular, `/user`); sign-up at `GET/POST /sign_up` (`RegistrationsController`).
 - `/user` is the signed-in user's Account page (name, email, Delete account). `UsersController` uses `@user = Current.user`, and the URL has no id, so nobody can reach another user's account.
-- Ownership is enforced by scoping: `LinksController#set_link` is `Current.user.links.find(id)`. Someone else's link raises `RecordNotFound` and is handled like a missing one, so the app doesn't reveal it exists.
+- Ownership is enforced by scoping: `set_book` / `set_link` are `Current.user.books.find(id)` / `Current.user.links.find(id)`. Someone else's record raises `RecordNotFound` and is handled like a missing one, so the app doesn't reveal it exists.
   - There is no separate owner guard and no `current_user?` helper.
-  - Link params never include `user_id`; new links are built with `Current.user.links.build`.
+  - Params never include `user_id`; new records are built with `Current.user.books.build` / `Current.user.links.build`.
 - `toggle_read` sets `read` to the `read` param the button sends (`!link.read?`) rather than flipping it, so a second click from a stale tab can't undo the first. It then `redirect_back_or_to` the page the button was on with "Marked as read." / "Marked as unread.".
 - Saves and deletes use the non-bang methods with if/else. Bang methods appear only inside transactions, where a rollback needs them:
   - sign-up creates the user and its session together;
-  - account deletion destroys the user (and its links) and the session together, with `terminate_session!` last because a rollback can't restore the cookie. It then redirects to sign-in.
+  - account deletion destroys the user (and its books and links) and the session together, with `terminate_session!` last because a rollback can't restore the cookie. It then redirects to sign-in.
 - JSON: every `LinksController` action except `new`/`edit` also answers `.json` via `respond_to`; the HTML branches are unchanged.
   - The shape is `Link#as_json`: `id title url note read created_at updated_at` plus `host`, never `user_id`. No Jbuilder.
   - Success: index/show/update/toggle_read 200, create 201 with `Location`, destroy 204. Validation failures 422 with `@link.errors`.
-  - Signed out: `request_authentication` answers 401 to JSON, and index does the same instead of the welcome page.
+  - Signed out: `request_authentication` answers 401 to JSON.
   - Auth is still the session cookie, so writes need the CSRF token (`X-CSRF-Token` from the meta tag). There are no API tokens.
 - Views:
+  - `books/_book` is the card in the library; like `links/_link`, its title's `::after` layer makes the whole card open the show page.
   - `links/_link` is the card on the links page. The whole card opens the link's show page: the title's `::after` layer stretches over it. Only the site name opens the saved URL, in a new tab; it and the toggle sit above that layer with `relative z-10`. Read links are dimmed and show a "Read" badge.
   - `links/_toggle_read` is the toggle button; pass `small: true` for the compact card version.
   - `shared/_errors` lists form error messages with no summary heading.
@@ -88,19 +100,22 @@ Built from `bin/rails generate authentication` and adapted as in the Posts app:
 - The column is `email`, and sign-in uses `User.authenticate_by(email:, password:)`.
 - Session helpers are the bang versions, `start_new_session_for!` and `terminate_session!`.
 - Sign-in is rate limited to 10 attempts per 3 minutes.
-- Every action requires sign-in unless it opts out with `allow_unauthenticated_access`. Only links index (which renders the welcome page when signed out), registrations, sessions new/create and errors not_found opt out.
+- Every action requires sign-in unless it opts out with `allow_unauthenticated_access`. Only books index (which renders the welcome page when signed out), registrations, sessions new/create and errors not_found opt out.
 - There is no password reset: the generator's `PasswordsController`, its views and routes were deleted. Don't re-run the generator; it overwrites `User` and the users migration.
 
 ## Specs
 
 - **Conventions:** read `.claude/spec-conventions.md` before writing or changing specs. The `project-spec-writer` skill in `.claude/skills/` does this for you. Both were copied from the Posts app, and rules tagged `[stated]` win over everything except RuboCop.
 - **Spec types:** only model specs (`spec/models`) and request specs (`spec/requests`), always with an explicit `type:`.
-- **Test data:** no FactoryBot or fixtures. Use `build_user`, `create_user`, `build_link`, `create_link` and `sign_in` from `spec/support/helpers.rb`.
-- **No duplicate examples:** one example per request outcome. Every signed-in-only action still gets its own signed-out example, and every per-link action its own "someone else's link" example, which expects the not-found redirect.
+- **Test data:** no FactoryBot or fixtures. Use `build_user`, `create_user`, `build_book`, `create_book`, `build_link`, `create_link` and `sign_in` from `spec/support/helpers.rb`.
+  - `epub_upload(title:, author:, filename:, container:)` builds a tiny EPUB on the fly (`container: false` makes an unreadable one); `pdf_upload` is a non-EPUB. The helper turns off rubyzip's Zip64 headers so Marcel detects the result as `application/epub+zip`.
+  - Uploads land in `tmp/storage`, which `rails_helper` deletes after the suite. Jobs use the `:test` adapter, so Active Storage's analyze/purge jobs don't run.
+- **No duplicate examples:** one example per request outcome. Every signed-in-only action still gets its own signed-out example, and every per-book or per-link action its own "someone else's" example, which expects the not-found redirect.
 - **Coverage:**
-  - `User` and `Link` validations, DB constraints and scopes;
+  - `User`, `Book` and `Link` validations, DB constraints and scopes, plus `Book` metadata reading;
+  - every `BooksController` action, including `file` and the empty upload form;
   - every `LinksController` action, including the filter tabs and toggle_read both ways and from a stale tab;
-  - the account page and account deletion;
+  - the account page and account deletion (with its books and links);
   - error handling for a missing record, an unknown URL and empty forms;
   - `Link#as_json`, and every JSON action's success, 422, 404 and 401 outcomes, plus JSON 404 for an unknown URL and 400 for an empty form.
 - **Not yet covered:** `SessionsController`, and `RegistrationsController` beyond the empty form.
