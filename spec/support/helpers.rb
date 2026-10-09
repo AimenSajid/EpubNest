@@ -33,8 +33,9 @@ module SpecHelpers
   end
 
   # A tiny EPUB built on the fly with only the parts the app reads. Pass container: false for a broken one.
+  # Each call is a different file (its own identifier), so one user can have several without them being duplicates.
   def epub_upload(title: "A Good Book", author: "Jane Writer", filename: "a-good-book.epub", container: true)
-    metadata = { title:, creator: author }.compact.map { |field, value| "<dc:#{field}>#{value}</dc:#{field}>" }.join
+    metadata = { identifier: SecureRandom.uuid, title:, creator: author }.compact.map { |field, value| "<dc:#{field}>#{value}</dc:#{field}>" }.join
 
     upload(filename, "application/epub+zip") do |path|
       Zip::OutputStream.open(path) do |zip|

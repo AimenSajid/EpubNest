@@ -6,7 +6,7 @@ class Book < ApplicationRecord
   belongs_to :user
   has_one_attached :epub
 
-  # Fills the title and author from the uploaded file before they're validated.
+  # Fills the title, author and checksum from the uploaded file before they're validated.
   before_validation :read_metadata, on: :create
 
   validates :title, presence: true, length: { maximum: 255 }
@@ -20,6 +20,7 @@ class Book < ApplicationRecord
   private
 
   def read_metadata
+    self.epub_checksum = epub.checksum if epub.attached?
     file = attachment_changes["epub"].try(:attachable)
     return unless file.respond_to?(:path)
 
@@ -51,6 +52,8 @@ class Book < ApplicationRecord
       errors.add(:epub, "must be smaller than #{MAX_EPUB_SIZE / 1.megabyte} MB")
     elsif @unreadable
       errors.add(:epub, "isn't a readable EPUB file")
+    elsif Book.where(user_id:, epub_checksum:).where.not(id:).exists?
+      errors.add(:epub, "is already in your library")
     end
   end
 end

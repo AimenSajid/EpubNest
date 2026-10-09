@@ -73,10 +73,42 @@ RSpec.describe Book, type: :model do
       expect { book.save!(validate: false) }.to raise_error(ActiveRecord::CheckViolation)
     end
 
+    it "can't save a checksum over 255 characters, even when validations are skipped" do
+      book.epub_checksum = "a" * 256
+
+      expect { book.save!(validate: false) }.to raise_error(ActiveRecord::CheckViolation)
+    end
+
     it "can't save an author over 255 characters, even when validations are skipped" do
       book.author = "a" * 256
 
       expect { book.save!(validate: false) }.to raise_error(ActiveRecord::CheckViolation)
+    end
+  end
+
+  describe "duplicates" do
+    let(:user) { create_user }
+    let(:same_file) { epub_upload }
+
+    before { create_book(user: user, epub: same_file) }
+
+    it "is invalid when the same user uploads the same file twice" do
+      book = build_book(user: user, epub: same_file)
+
+      expect(book).not_to be_valid
+      expect(book.errors[:epub]).to include("is already in your library")
+    end
+
+    it "lets a different user upload the same file" do
+      book = build_book(user: create_user, epub: same_file)
+
+      expect(book).to be_valid
+    end
+
+    it "can't save the same file twice for one user, even when validations are skipped" do
+      book = build_book(user: user, epub: same_file, title: "Copy", epub_checksum: user.books.first.epub_checksum)
+
+      expect { book.save!(validate: false) }.to raise_error(ActiveRecord::RecordNotUnique)
     end
   end
 

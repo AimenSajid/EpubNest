@@ -1,6 +1,6 @@
 Rails.application.routes.draw do
   resource :session
-  resources :books do
+  resources :books, except: :show do
     member do
       get :file
       get :read

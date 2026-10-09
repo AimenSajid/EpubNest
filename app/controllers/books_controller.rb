@@ -1,18 +1,14 @@
 class BooksController < ApplicationController
   # Gives Active Storage the host it needs to build the disk service's file URLs.
   include ActiveStorage::SetCurrent
-
   allow_unauthenticated_access only: :index
-  before_action :set_book, only: %i[ show edit update destroy file read ]
+  before_action :set_book, only: %i[ edit update destroy file read ]
 
   # Signed-out visitors get the welcome page instead of being sent to sign in.
   def index
     return render(:welcome) unless authenticated?
 
     @books = Current.user.books.recent
-  end
-
-  def show
   end
 
   def read
@@ -29,7 +25,7 @@ class BooksController < ApplicationController
     @book = Current.user.books.build(expect_form(:book, [ :epub ]))
 
     if @book.save
-      redirect_to @book, notice: "Book was added to your library."
+      redirect_to books_path, notice: "Book was added to your library."
     else
       render :new, status: :unprocessable_content
     end
@@ -37,7 +33,7 @@ class BooksController < ApplicationController
 
   def update
     if @book.update(expect_form(:book, [ :title, :author ]))
-      redirect_to @book, notice: "Book was updated.", status: :see_other
+      redirect_to books_path, notice: "Book was updated.", status: :see_other
     else
       render :edit, status: :unprocessable_content
     end
@@ -47,7 +43,7 @@ class BooksController < ApplicationController
     if @book.destroy
       redirect_to books_path, notice: "Book was removed from your library.", status: :see_other
     else
-      redirect_to @book, alert: "Book couldn't be removed. Please try again.", status: :see_other
+      redirect_to books_path, alert: "Book couldn't be removed. Please try again.", status: :see_other
     end
   end
 

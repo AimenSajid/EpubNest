@@ -87,6 +87,8 @@ class LinksController < ApplicationController
     expect_form(:link, [ :title, :url, :note ])
   end
 
+  def duplicate_message = "The link you added is already on your list."
+
   def render_errors
     render json: @link.errors, status: :unprocessable_content
   end

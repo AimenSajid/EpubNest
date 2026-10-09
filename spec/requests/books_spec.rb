@@ -5,14 +5,14 @@ RSpec.describe "Books", type: :request do
 
   describe "GET /" do
     context "when signed in" do
-      it "lists your books, each opening its own page, and nobody else's" do
+      it "lists your books, each opening the reader with edit and delete buttons, and nobody else's" do
         book = create_book(user: user, epub: epub_upload(title: "My book"))
         create_book(epub: epub_upload(title: "Someone else's book"))
         sign_in(user)
 
         get root_path
 
-        expect(response.body).to include(%(href="#{book_path(book)}">My book</a>))
+        expect(response.body).to include(%(href="#{read_book_path(book)}">My book</a>), edit_book_path(book), %(action="#{book_path(book)}"))
         expect(response.body).not_to include("Someone else&#39;s book")
       end
     end
@@ -26,40 +26,6 @@ RSpec.describe "Books", type: :request do
         expect(response).to have_http_status(:ok)
         expect(response.body).to include("Sign in to start your library.")
         expect(response.body).not_to include("Someone&#39;s book")
-      end
-    end
-  end
-
-  describe "GET /books/:id" do
-    let(:book) { create_book(user: user, epub: epub_upload(title: "First book", author: "Jane Writer")) }
-
-    context "when signed in as the owner" do
-      before { sign_in(user) }
-
-      it "shows the book with its buttons" do
-        get book_path(book)
-
-        expect(response).to have_http_status(:ok)
-        expect(response.body).to include("First book", "Jane Writer", read_book_path(book), edit_book_path(book))
-      end
-    end
-
-    context "when signed in as someone else" do
-      before { sign_in(create_user) }
-
-      it "acts as if the book doesn't exist when you open it" do
-        get book_path(book)
-
-        expect(response).to redirect_to(root_path)
-        expect(flash[:alert]).to eq("We couldn't find what you were looking for.")
-      end
-    end
-
-    context "when signed out" do
-      it "sends you to sign in" do
-        get book_path(book)
-
-        expect(response).to redirect_to(new_session_path)
       end
     end
   end
@@ -170,15 +136,41 @@ RSpec.describe "Books", type: :request do
       before { sign_in(user) }
 
       context "with an EPUB" do
-        it "adds it to your library, even if the form sends a user_id, and redirects to it" do
+        it "adds it to your library, even if the form sends a user_id, and redirects to the library" do
           other_user = create_user
           params = { book: { epub: epub_upload(title: "Moby Dick"), user_id: other_user.id } }
 
           expect { post books_path, params: params }.to change(user.books, :count).by(1)
 
           expect(Book.last.title).to eq("Moby Dick")
-          expect(response).to redirect_to(book_path(Book.last))
+          expect(response).to redirect_to(books_path)
           expect(flash[:notice]).to eq("Book was added to your library.")
+        end
+      end
+
+      context "with a file already in your library" do
+        it "saves nothing and shows the form again with an error" do
+          upload = epub_upload
+          create_book(user: user, epub: upload)
+
+          expect { post books_path, params: { book: { epub: upload } } }.not_to change(Book, :count)
+
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(response.body).to include("File is already in your library")
+        end
+      end
+
+      context "with the same file submitted twice at once" do
+        it "saves only one and sends you back with a message" do
+          upload = epub_upload
+          create_book(user: user, epub: upload)
+          # Both submits pass the duplicate check before either saves; the unique index stops the second.
+          allow(Book).to receive(:where).and_return(Book.none)
+
+          expect { post books_path, params: { book: { epub: upload } }, headers: { "HTTP_REFERER" => new_book_url } }.not_to change(Book, :count)
+
+          expect(response).to redirect_to(new_book_url)
+          expect(flash[:alert]).to eq("That book is already in your library.")
         end
       end
 
@@ -241,11 +233,11 @@ RSpec.describe "Books", type: :request do
       before { sign_in(user) }
 
       context "with a title" do
-        it "updates the book and redirects to it with a success message" do
+        it "updates the book and redirects to the library with a success message" do
           patch book_path(book), params: valid_params
 
           expect(book.reload).to have_attributes(title: "Updated title", author: "New Author")
-          expect(response).to redirect_to(book_path(book))
+          expect(response).to redirect_to(books_path)
           expect(flash[:notice]).to eq("Book was updated.")
         end
       end

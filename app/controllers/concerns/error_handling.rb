@@ -20,8 +20,11 @@ module ErrorHandling
 
   # The uniqueness validation catches duplicates first; this covers two submits racing past it.
   def duplicate_record
-    respond_with_error "The link you added is already on your list.", :conflict, back: true
+    respond_with_error duplicate_message, :conflict, back: true
   end
+
+  # Controllers whose records aren't books override this.
+  def duplicate_message = "That book is already in your library."
 
   # Back to the form the user came from. Nothing was typed, so nothing is lost.
   def empty_form

@@ -8,6 +8,7 @@ Everything is private. You only ever see your own books and links, and nobody el
 
 - Sign up, sign in and sign out
 - Upload an EPUB (up to 50 MB) to your library. The title and author are read from the book, and you can edit them afterwards
+- Click a book in your library to open it straight in the reader. Edit and Delete are right on its card
 - Read a book in the browser, one page at a time, with Previous / Next buttons, the arrow keys, or the chapter menu
 - Save a link with a title, a URL and an optional note about why you saved it
 - Mark a link as read or unread, from the list or from the link's own page
@@ -92,7 +93,7 @@ A few decisions worth knowing about if you're reading the code:
 | Name | 50 characters |
 | Email | 255 characters |
 | Book title and author | 255 characters each |
-| EPUB file | 50 MB, must be a readable EPUB |
+| EPUB file | 50 MB, must be a readable EPUB, and not one already in your library |
 | Link title | 255 characters |
 | Link URL | 2048 characters, `http://` or `https://` only |
 | Link note | 1000 characters, optional |

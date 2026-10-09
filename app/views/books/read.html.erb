@@ -4,7 +4,7 @@
 
 <%= tag.div data: { controller: "reader", reader_url_value: file_book_path(@book), action: "keydown@window->reader#turn" } do %>
   <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
-    <%= link_to "Back to book", @book, class: "link" %>
+    <%= link_to "Back to library", books_path, class: "link" %>
     <select data-reader-target="chapters" data-action="reader#jump" aria-label="Chapters" class="input w-auto" hidden>
       <option value="">Chapters</option>
     </select>
