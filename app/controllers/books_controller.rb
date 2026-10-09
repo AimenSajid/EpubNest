@@ -60,7 +60,7 @@ class BooksController < ApplicationController
   # The owner check happens here; the link it redirects to expires in 5 minutes, so it's useless if shared.
   # Active Storage streams the file from there, so a 50 MB book never sits in this app's memory.
   def file
-    redirect_to @book.epub.url(expires_in: 5.minutes, disposition: :inline)
+    redirect_to @book.epub.url(expires_in: 5.minutes)
   end
 
   private

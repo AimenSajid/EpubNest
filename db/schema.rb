@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_09_080522) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_09_121225) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -82,9 +82,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_09_080522) do
     t.string "password_digest", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "reader_font", default: "serif", null: false
+    t.integer "reader_font_size", default: 100, null: false
+    t.string "reader_theme", default: "system", null: false
+    t.string "reader_flow", default: "paged", null: false
     t.index ["email"], name: "index_users_on_email", unique: true
     t.check_constraint "length(email) <= 255", name: "users_email_length"
     t.check_constraint "length(name) <= 50", name: "users_name_length"
+    t.check_constraint "reader_flow IN ('paged', 'scroll')", name: "users_reader_flow_allowed"
+    t.check_constraint "reader_font IN ('serif', 'sans', 'mono')", name: "users_reader_font_allowed"
+    t.check_constraint "reader_font_size BETWEEN 80 AND 200", name: "users_reader_font_size_range"
+    t.check_constraint "reader_theme IN ('system', 'light', 'dark')", name: "users_reader_theme_allowed"
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"

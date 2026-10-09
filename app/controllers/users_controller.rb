@@ -5,6 +5,19 @@ class UsersController < ApplicationController
   def show
   end
 
+  # Reader settings, saved by the reader as you change them, so only JSON.
+  def update
+    respond_to do |format|
+      format.json do
+        if @user.update(params.expect(user: [ :reader_font, :reader_font_size, :reader_theme, :reader_flow ]))
+          head :no_content
+        else
+          render json: @user.errors, status: :unprocessable_content
+        end
+      end
+    end
+  end
+
   def destroy
     # All or nothing: if ending the session fails, the account, its books and its links come back.
     # terminate_session! runs last because it also deletes the cookie, which a rollback can't undo.

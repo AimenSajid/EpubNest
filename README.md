@@ -11,6 +11,7 @@ Everything is private. You only ever see your own books and links, and nobody el
 - Click a book in your library to open it straight in the reader. Mark as read, Edit and Delete are right on its card
 - Filter your library by All, Unread or Read
 - Read a book in the browser, one page at a time, with Previous / Next buttons, the arrow keys, or the chapter menu
+- Pick the reader's font (serif, sans or mono), text size (80–200%), page layout (turn pages, or scroll through each chapter) and mode (light, dark or follow the system). Your choices are saved to your account
 - Save a link with a title, a URL and an optional note about why you saved it
 - Mark a link as read or unread, from the list or from the link's own page
 - Filter your list by All, Unread or Read

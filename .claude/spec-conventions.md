@@ -41,7 +41,12 @@ The suite is small (4 files, 19 examples), so most rules are drawn from reading 
 - If one example's assertion is implied by a stronger one, keep only the stronger one and fold the weaker wording into its name (e.g. "makes the signed-in user the owner, even if the form sends a user_id") [stated] (2026-10-06)
 - For owner-only UI, test the owner (shown) and signed-out (hidden); a separate "someone else" visibility example isn't needed [stated] (user removed it from GET /posts/:id, 2026-10-06)
 - Don't add a happy-path render example for form pages (GET edit as owner); the PATCH examples cover the owner path [stated] (user removed it, 2026-10-06)
-- DO keep per-action guard examples: a signed-out example for every authenticated action and a non-owner example for every owner-only action. They share a before_action but each catches that action being added to an `only:` list by mistake [stated] (kept on review, 2026-10-06)
+- Test each scenario once [stated] (Capstone, 2026-10-09). Specs should be about 1 : 1 with app code by line count (non-blank, non-comment), not more.
+  - Signed out and someone else's record are tested once each, in `spec/requests/access_spec.rb`, not per action. This replaces the earlier per-action guard rule. The trade-off, accepted: an action wrongly added to `allow_unauthenticated_access`, or one that skips `set_book`, isn't caught.
+  - Error handling (unknown URL, empty form, duplicate race) is also tested once, in `access_spec.rb`.
+  - Validations are tested in model specs. Each form's request spec has one 422 example, proving the form re-renders with errors, not one per rule.
+  - A rule that applies to several fields is one example, e.g. presence of name, email and password, or every CHECK constraint of a model with validations skipped.
+  - HTML and JSON branches of one outcome can share an example when they're the same scenario in two formats.
 
 ## Setup
 - `let(:user) { create_user }` at the top of the describe [dominant]
@@ -136,7 +141,8 @@ end
 - [ ] Status matchers use symbols (`:unprocessable_content`, `:ok`); flash checked with `flash[:notice]` / `flash[:alert]`
 - [ ] Only the behaviour under test is asserted; no specs of Rails itself
 - [ ] No two examples send the same request to check different parts of one outcome; no example is implied by another
-- [ ] Every authenticated action has a signed-out example; every owner-only action has a non-owner example
+- [ ] Each scenario is tested once: signed out, someone else's record and error handling only in access_spec; validations only in model specs, plus one 422 per form
+- [ ] Spec lines stay about 1 : 1 with app code
 - [ ] Nesting at most 4 levels
 - [ ] Double quotes and omakase array spacing
 - [ ] No fit/fdescribe/xit left behind

@@ -56,6 +56,12 @@ module SpecHelpers
     upload("notes.pdf", "application/pdf") { |path| File.write(path, "%PDF-1.4\n%%EOF\n") }
   end
 
+  # The record's errors on one attribute after validating it, e.g. errors_on(build_user(name: nil), :name).
+  def errors_on(record, attribute)
+    record.validate
+    record.errors[attribute]
+  end
+
   # Signs in through the real sign-in form, so only works in request specs.
   def sign_in(user)
     post session_path, params: { email: user.email, password: PASSWORD }

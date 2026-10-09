@@ -10,7 +10,7 @@ Rails.application.routes.draw do
   resources :links do
     patch :toggle_read, on: :member # on: :member tells Rails that a custom route is for one specific record, so its URL includes that record's :id
   end
-  resource :user, only: %i[ show destroy ]
+  resource :user, only: %i[ show update destroy ]
   get "sign_up", to: "registrations#new", as: :sign_up
   post "sign_up", to: "registrations#create"
 

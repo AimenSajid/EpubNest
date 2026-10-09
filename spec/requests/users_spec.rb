@@ -1,53 +1,46 @@
 require "rails_helper"
 
+# Signed-out cases are in access_spec.
 RSpec.describe "Users", type: :request do
   let(:user) { create_user(name: "Reader") }
 
+  before { sign_in(user) }
+
   describe "GET /user" do
-    context "when signed in" do
-      before { sign_in(user) }
+    it "shows your own account" do
+      get user_path
 
-      it "shows your own account" do
-        get user_path
+      expect(response.body).to include("Reader", user.email)
+    end
+  end
 
-        expect(response).to have_http_status(:ok)
-        expect(response.body).to include("Reader", user.email)
-      end
+  describe "PATCH /user.json" do
+    it "saves the reader settings, ignoring any other field it sends" do
+      patch user_path, params: { user: { reader_font: "mono", reader_font_size: 150, reader_flow: "scroll", reader_theme: "dark", name: "Hacker" } }, as: :json
+
+      expect(user.reload).to have_attributes(reader_font: "mono", reader_font_size: 150, reader_flow: "scroll", reader_theme: "dark", name: "Reader")
+      expect(response).to have_http_status(:no_content)
     end
 
-    context "when signed out" do
-      it "sends you to sign in" do
-        get user_path
+    it "keeps the old settings and returns the errors for a bad value" do
+      patch user_path, params: { user: { reader_font_size: 500 } }, as: :json
 
-        expect(response).to redirect_to(new_session_path)
-      end
+      expect(user.reload.reader_font_size).to eq(100)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body["reader_font_size"]).to include("must be in 80..200")
     end
   end
 
   describe "DELETE /user" do
-    before do
+    it "deletes your account with its books and links and signs you out" do
       create_book(user: user)
       create_link(user: user)
-    end
 
-    context "when signed in" do
-      before { sign_in(user) }
+      expect { delete user_path }.to change(User, :count).by(-1).and change(Book, :count).by(-1).and change(Link, :count).by(-1)
 
-      it "deletes your account with its books and links and signs you out" do
-        expect { delete user_path }.to change(User, :count).by(-1).and change(Book, :count).by(-1).and change(Link, :count).by(-1)
-
-        expect(response).to redirect_to(new_session_path)
-        expect(flash[:notice]).to eq("Your account, books and links were deleted.")
-        expect(cookies[:session_id]).to be_blank
-      end
-    end
-
-    context "when signed out" do
-      it "keeps the account and sends you to sign in" do
-        expect { delete user_path }.not_to change(User, :count)
-
-        expect(response).to redirect_to(new_session_path)
-      end
+      expect(response).to redirect_to(new_session_path)
+      expect(flash[:notice]).to eq("Your account, books and links were deleted.")
+      expect(cookies[:session_id]).to be_blank
     end
   end
 end

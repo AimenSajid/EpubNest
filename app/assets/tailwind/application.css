@@ -1,30 +1,22 @@
 @import "tailwindcss";
 
 /* Bookish palette: parchment paper, ink text, oxblood accent. Each color becomes
-   a utility (bg-paper, text-ink, border-rule, ...). Dark mode follows the OS by
-   swapping the values below, so views never need dark: variants. */
+   a utility (bg-paper, text-ink, border-rule, ...) and holds its light and dark value.
+   light-dark() picks one from the element's color-scheme: the OS setting by default,
+   or whatever a page sets (the reader's Light / Dark mode). Views never need dark: variants. */
 @theme {
-  --color-paper: #f6f0e1;
-  --color-page: #fffcf4;
-  --color-ink: #2b2118;
-  --color-muted: #7a6a58;
-  --color-rule: #d8ccb4;
-  --color-accent: #7b2d26;
-  --color-accent-deep: #5e211c;
-  --color-on-accent: #fffcf4;
+  --color-paper: light-dark(#f6f0e1, #1b1612);
+  --color-page: light-dark(#fffcf4, #251e18);
+  --color-ink: light-dark(#2b2118, #ece3d0);
+  --color-muted: light-dark(#7a6a58, #a8977f);
+  --color-rule: light-dark(#d8ccb4, #43382d);
+  --color-accent: light-dark(#7b2d26, #d9896c);
+  --color-accent-deep: light-dark(#5e211c, #e9a68c);
+  --color-on-accent: light-dark(#fffcf4, #1b1612);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-paper: #1b1612;
-    --color-page: #251e18;
-    --color-ink: #ece3d0;
-    --color-muted: #a8977f;
-    --color-rule: #43382d;
-    --color-accent: #d9896c;
-    --color-accent-deep: #e9a68c;
-    --color-on-accent: #1b1612;
-  }
+:root {
+  color-scheme: light dark;
 }
 
 /* Reusable pieces built from Tailwind utilities. Anything used only once is
