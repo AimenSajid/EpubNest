@@ -2,13 +2,13 @@ class BooksController < ApplicationController
   # Gives Active Storage the host it needs to build the disk service's file URLs.
   include ActiveStorage::SetCurrent
   allow_unauthenticated_access only: :index
-  before_action :set_book, only: %i[ edit update destroy file read ]
+  before_action :set_book, only: %i[ edit update destroy file read toggle_read ]
 
   # Signed-out visitors get the welcome page instead of being sent to sign in.
   def index
     return render(:welcome) unless authenticated?
 
-    @books = Current.user.books.recent
+    @books = Current.user.books.recent.filtered(params[:filter])
   end
 
   def read
@@ -44,6 +44,16 @@ class BooksController < ApplicationController
       redirect_to books_path, notice: "Book was removed from your library.", status: :see_other
     else
       redirect_to books_path, alert: "Book couldn't be removed. Please try again.", status: :see_other
+    end
+  end
+
+  # Sets the state the button asked for instead of flipping it, so a second click from
+  # a stale tab can't undo the first. Back to whichever tab it was clicked on.
+  def toggle_read
+    if @book.update(read: params.expect(:read))
+      redirect_back_or_to books_path, notice: @book.read? ? "Marked as read." : "Marked as unread.", status: :see_other
+    else
+      redirect_back_or_to books_path, alert: "Book couldn't be updated. Please try again.", status: :see_other
     end
   end
 

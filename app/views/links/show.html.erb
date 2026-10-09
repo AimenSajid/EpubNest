@@ -16,7 +16,7 @@
 
 <div class="my-8 flex flex-wrap gap-2">
   <%= link_to "Back to links", links_path, class: "btn" %>
-  <%= render "toggle_read", link: @link %>
+  <%= render "shared/toggle_read", record: @link %>
   <%= link_to "Edit", edit_link_path(@link), class: "btn" %>
   <%= button_to "Delete", @link, method: :delete, class: "btn btn-danger",
         form: { data: { turbo_confirm: "Remove this link from your list?" } } %>

@@ -5,15 +5,40 @@ RSpec.describe "Books", type: :request do
 
   describe "GET /" do
     context "when signed in" do
-      it "lists your books, each opening the reader with edit and delete buttons, and nobody else's" do
-        book = create_book(user: user, epub: epub_upload(title: "My book"))
+      let!(:book) { create_book(user: user, epub: epub_upload(title: "My book")) }
+
+      before do
+        create_book(user: user, read: true, epub: epub_upload(title: "Finished book"))
         create_book(epub: epub_upload(title: "Someone else's book"))
         sign_in(user)
+      end
 
-        get root_path
+      context "without a filter" do
+        it "lists all your books, each opening the reader with its buttons, and nobody else's" do
+          get root_path
 
-        expect(response.body).to include(%(href="#{read_book_path(book)}">My book</a>), edit_book_path(book), %(action="#{book_path(book)}"))
-        expect(response.body).not_to include("Someone else&#39;s book")
+          expect(response.body).to include("Finished book", %(href="#{read_book_path(book)}">My book</a>))
+          expect(response.body).to include(toggle_read_book_path(book), edit_book_path(book), %(action="#{book_path(book)}"))
+          expect(response.body).not_to include("Someone else&#39;s book")
+        end
+      end
+
+      context "with the unread filter" do
+        it "lists only your unread books" do
+          get root_path(filter: "unread")
+
+          expect(response.body).to include("My book")
+          expect(response.body).not_to include("Finished book")
+        end
+      end
+
+      context "with the read filter" do
+        it "lists only your read books" do
+          get root_path(filter: "read")
+
+          expect(response.body).to include("Finished book")
+          expect(response.body).not_to include("My book")
+        end
       end
     end
 
@@ -305,6 +330,72 @@ RSpec.describe "Books", type: :request do
       it "keeps the book and sends you to sign in" do
         expect { delete book_path(book) }.not_to change(Book, :count)
 
+        expect(response).to redirect_to(new_session_path)
+      end
+    end
+  end
+
+  describe "PATCH /books/:id/toggle_read" do
+    context "when signed in as the owner" do
+      before { sign_in(user) }
+
+      context "with an unread book" do
+        let(:book) { create_book(user: user) }
+
+        it "marks it read and sends you back to the tab you clicked on" do
+          patch toggle_read_book_path(book), params: { read: true }, headers: { "HTTP_REFERER" => root_url(filter: "unread") }
+
+          expect(book.reload.read).to be(true)
+          expect(response).to redirect_to(root_url(filter: "unread"))
+          expect(flash[:notice]).to eq("Marked as read.")
+        end
+      end
+
+      context "with a book already marked read in another tab" do
+        let(:book) { create_book(user: user, read: true) }
+
+        it "keeps it read instead of flipping it back" do
+          patch toggle_read_book_path(book), params: { read: true }
+
+          expect(book.reload.read).to be(true)
+          expect(flash[:notice]).to eq("Marked as read.")
+        end
+      end
+
+      context "with a read book" do
+        let(:book) { create_book(user: user, read: true) }
+
+        it "marks it unread and redirects to the library" do
+          patch toggle_read_book_path(book), params: { read: false }
+
+          expect(book.reload.read).to be(false)
+          expect(response).to redirect_to(books_path)
+          expect(flash[:notice]).to eq("Marked as unread.")
+        end
+      end
+    end
+
+    context "when signed in as someone else" do
+      let(:book) { create_book(user: user) }
+
+      before { sign_in(create_user) }
+
+      it "leaves the book unread when you try to mark it read, as if it doesn't exist" do
+        patch toggle_read_book_path(book), params: { read: true }
+
+        expect(book.reload.read).to be(false)
+        expect(response).to redirect_to(root_path)
+        expect(flash[:alert]).to eq("We couldn't find what you were looking for.")
+      end
+    end
+
+    context "when signed out" do
+      let(:book) { create_book(user: user) }
+
+      it "leaves the book unread and sends you to sign in" do
+        patch toggle_read_book_path(book), params: { read: true }
+
+        expect(book.reload.read).to be(false)
         expect(response).to redirect_to(new_session_path)
       end
     end

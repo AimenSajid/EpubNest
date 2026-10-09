@@ -8,7 +8,8 @@ Everything is private. You only ever see your own books and links, and nobody el
 
 - Sign up, sign in and sign out
 - Upload an EPUB (up to 50 MB) to your library. The title and author are read from the book, and you can edit them afterwards
-- Click a book in your library to open it straight in the reader. Edit and Delete are right on its card
+- Click a book in your library to open it straight in the reader. Mark as read, Edit and Delete are right on its card
+- Filter your library by All, Unread or Read
 - Read a book in the browser, one page at a time, with Previous / Next buttons, the arrow keys, or the chapter menu
 - Save a link with a title, a URL and an optional note about why you saved it
 - Mark a link as read or unread, from the list or from the link's own page

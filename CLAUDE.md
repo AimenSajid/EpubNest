@@ -20,14 +20,15 @@ bin/ci                                     # setup, rubocop, bundler-audit, impo
 ## Domain
 
 - `User` (name, email, password via `has_secure_password`) `has_many :books`, `:links` and `:sessions`, all `dependent: :destroy`.
-- `Book` (title, author) `belongs_to :user` and `has_one_attached :epub`.
+- `Book` (title, author, read) `belongs_to :user` and `has_one_attached :epub`. `read` defaults to false.
   - On create, `read_metadata` opens the EPUB with rubyzip, follows `META-INF/container.xml` to the package file, and fills `title` from `dc:title` (falling back to the filename) and `author` from `dc:creator`.
   - The file must be `application/epub+zip` or `application/zip` (Marcel sees some EPUBs as plain zips), at most `MAX_EPUB_SIZE` (50 MB, which the error message is built from), and readable. One custom validation gives one message per problem.
   - `read_metadata` also copies the blob's checksum into `epub_checksum`. The same file can be in a library only once ("File is already in your library"), but different users, or different editions, are fine.
   - `recent` scope; `byline` falls back to "Unknown author".
 - `Session` (user_agent, ip_address) `belongs_to :user`, with one row per signed-in browser.
 - `Link` (title, url, note, read) `belongs_to :user`. `note` is optional and `read` defaults to false.
-- `Link` scopes: `recent`, `unread`, `already_read` (not `read`, because that would clash with the attribute). `Link.filtered(name)` maps `?filter=unread|read` to a scope; any other value returns `all`. `Link#host` is used for display and falls back to the full URL if parsing fails.
+- `Book` and `Link` both include the `Readable` concern (`app/models/concerns/readable.rb`). It adds the scopes `unread` and `already_read` (not `read`, because that would clash with the attribute), and `filtered(name)`, which maps `?filter=unread|read` to a scope and any other value to `all`.
+- `Link` also has a `recent` scope. `Link#host` is used for display and falls back to the full URL if parsing fails.
 
 Rules are enforced at all three layers:
 
@@ -39,6 +40,7 @@ Rules are enforced at all three layers:
 | `books.title` | `required`, `maxlength` 255 (edit form) | presence, length ≤ 255 | `null: false`, CHECK ≤ 255 |
 | `books.author` | `maxlength` 255 | length ≤ 255 | CHECK ≤ 255 (nullable) |
 | `books.epub` | `required`, `accept=".epub,application/epub+zip"` | attached, EPUB type, ≤ 50 MB, readable | — |
+| `books.read` | — | — | `null: false`, default false |
 | `books.epub_checksum` | — (set from the file) | not already in this user's library | `null: false`, CHECK ≤ 255, unique index on `[user_id, epub_checksum]` (it also serves `user_id` lookups) |
 | `links.title` | `required`, `maxlength` 255 | presence, length ≤ 255 | `null: false`, CHECK ≤ 255 |
 | `links.url` | `required`, `maxlength` 2048, `pattern="https?://.+"` | presence, length ≤ 2048, anchored http/https format, uniqueness scoped to user; normalized with strip | `null: false`, CHECK ≤ 2048, unique index on `[user_id, url]` (it also serves `user_id` lookups, so there is no separate index) |
@@ -50,20 +52,20 @@ SQLite ignores `limit:`, which is why lengths are CHECK constraints.
 ## Web layer
 
 - **Everything is private.** A user only ever sees their own books and links. Signed-out visitors to `/` get `books/welcome` (Sign in / Sign up buttons) instead of a redirect; every other page except sign-in and sign-up requires sign-in.
-- `root` is `books#index`, titled "My library": the user's books, newest first.
-- `BooksController` (HTML only) has index/new/create/edit/update/destroy plus `file` and `read`. There is no show page: a card opens the reader, and create, update and destroy all redirect to the library.
+- `root` is `books#index`, titled "My library": `Current.user.books.recent.filtered(params[:filter])` with All / Unread / Read tabs.
+- `BooksController` (HTML only) has index/new/create/edit/update/destroy plus `file`, `read` and `toggle_read`. There is no show page: a card opens the reader, and create, update and destroy all redirect to the library.
   - Create takes only the EPUB (`expect_form(:book, [ :epub ])`); edit changes only title and author.
   - `file` checks ownership with `set_book`, then redirects to `@book.epub.url(expires_in: 5.minutes)` (`ActiveStorage::SetCurrent` supplies the host).
     - Active Storage streams the file from there, so a 50 MB book never sits in app memory, and a shared link is useless after 5 minutes.
     - Don't link to `rails_blob_path`: those signed URLs never expire.
     - The redirect can't use `fresh_when`, because a cached 302 would point at an expired link. The reader downloads the whole EPUB once per open.
-- `links#index` at `/links`, titled "My links", shows `Current.user.links.recent.filtered(params[:filter])` with All / Unread / Read tabs (`ApplicationHelper#filter_tab`).
-- Routes: `resources :books, except: :show` plus `file` and `read` member routes; `resources :links` plus a `patch :toggle_read` member route; `resource :user, only: %i[ show destroy ]` (singular, `/user`); sign-up at `GET/POST /sign_up` (`RegistrationsController`).
+- `links#index` at `/links`, titled "My links", shows `Current.user.links.recent.filtered(params[:filter])` with the same tabs. `ApplicationHelper#filter_tab` links to the current page (`url_for(filter:)`), so it serves both lists.
+- Routes: `resources :books, except: :show` plus `file`, `read` and `patch :toggle_read` member routes; `resources :links` plus a `patch :toggle_read` member route; `resource :user, only: %i[ show destroy ]` (singular, `/user`); sign-up at `GET/POST /sign_up` (`RegistrationsController`).
 - `/user` is the signed-in user's Account page (name, email, Delete account). `UsersController` uses `@user = Current.user`, and the URL has no id, so nobody can reach another user's account.
 - Ownership is enforced by scoping: `set_book` / `set_link` are `Current.user.books.find(id)` / `Current.user.links.find(id)`. Someone else's record raises `RecordNotFound` and is handled like a missing one, so the app doesn't reveal it exists.
   - There is no separate owner guard and no `current_user?` helper.
   - Params never include `user_id`; new records are built with `Current.user.books.build` / `Current.user.links.build`.
-- `toggle_read` sets `read` to the `read` param the button sends (`!link.read?`) rather than flipping it, so a second click from a stale tab can't undo the first. It then `redirect_back_or_to` the page the button was on with "Marked as read." / "Marked as unread.".
+- `toggle_read` (books and links) sets `read` to the `read` param the button sends (`!record.read?`) rather than flipping it, so a second click from a stale tab can't undo the first. It then `redirect_back_or_to` the page the button was on with "Marked as read." / "Marked as unread.".
 - Saves and deletes use the non-bang methods with if/else. Bang methods appear only inside transactions, where a rollback needs them:
   - sign-up creates the user and its session together;
   - account deletion destroys the user (and its books and links) and the session together, with `terminate_session!` last because a rollback can't restore the cookie. It then redirects to sign-in.
@@ -78,9 +80,9 @@ SQLite ignores `limit:`, which is why lengths are CHECK constraints.
     - `matchAppColors` injects CSS into the book (`rendition.themes.default`): a transparent background and every element in the page's `ink` color, so the book's own black text never sits on the dark-mode background. The planned light/dark reader setting will replace this.
     - Keys pressed while the book has focus fire inside its iframe, so `rendition.on("keydown")` forwards them to `turn` too.
     - The page sets `turbo-cache-control: no-cache`, and `disconnect` destroys the book, so a Turbo restore never shows a dead reader.
-  - `books/_book` is the card in the library. Like `links/_link`, its title's `::after` layer stretches over the card, but here it opens the reader. Edit and Delete sit above that layer with `relative z-10`.
+  - `books/_book` is the card in the library. Like `links/_link`, its title's `::after` layer stretches over the card, but here it opens the reader. The read toggle, Edit and Delete sit above that layer with `relative z-10`. Read books are dimmed and show a "Read" badge.
   - `links/_link` is the card on the links page. The whole card opens the link's show page: the title's `::after` layer stretches over it. Only the site name opens the saved URL, in a new tab; it and the toggle sit above that layer with `relative z-10`. Read links are dimmed and show a "Read" badge.
-  - `links/_toggle_read` is the toggle button; pass `small: true` for the compact card version.
+  - `shared/_toggle_read` is the read/unread button for any `Readable` record (`record:`). It builds its path with `polymorphic_path([ :toggle_read, record ])`; pass `small: true` for the compact card version.
   - `shared/_errors` lists form error messages with no summary heading.
   - External links open with `target="_blank" rel="noopener"`.
 
@@ -124,7 +126,8 @@ Built from `bin/rails generate authentication` and adapted as in the Posts app:
 - **Coverage:**
   - `User`, `Book` and `Link` validations, DB constraints and scopes, plus `Book` metadata reading;
   - duplicate uploads: the model check, the unique index, a 422 on upload, and the double-submit race (the one place a stub is used);
-  - every `BooksController` action, including `file` (the download, and its link expiring after 5 minutes) and the empty upload form;
+  - `Readable` through `Book` (scopes and `filtered`, including an unknown filter);
+  - every `BooksController` action, including the filter tabs, toggle_read both ways and from a stale tab, `file` (the download, and its link expiring after 5 minutes) and the empty upload form;
   - every `LinksController` action, including the filter tabs and toggle_read both ways and from a stale tab;
   - the account page and account deletion (with its books and links);
   - error handling for a missing record, an unknown URL and empty forms;

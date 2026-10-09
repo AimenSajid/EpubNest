@@ -120,5 +120,28 @@ RSpec.describe Book, type: :model do
 
       expect(Book.recent).to eq([ newer, older ])
     end
+
+    it "maps the read and unread filters to their scopes, and anything else to every book" do
+      user = create_user
+      unread = create_book(user: user)
+      finished = create_book(user: user, read: true)
+
+      expect(Book.filtered("unread")).to eq([ unread ])
+      expect(Book.filtered("read")).to eq([ finished ])
+      expect(Book.filtered("anything")).to contain_exactly(unread, finished)
+    end
+  end
+
+  describe "read flag" do
+    it "starts out unread" do
+      expect(build_book.read).to be(false)
+    end
+
+    it "can't be saved as nil, even when validations are skipped" do
+      book = create_book
+      book.read = nil
+
+      expect { book.save!(validate: false) }.to raise_error(ActiveRecord::NotNullViolation)
+    end
   end
 end

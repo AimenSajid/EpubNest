@@ -3,6 +3,8 @@ class Book < ApplicationRecord
   # Some EPUBs are detected as plain zips; read_metadata then proves they really are EPUBs.
   EPUB_CONTENT_TYPES = %w[ application/epub+zip application/zip ].freeze
 
+  include Readable
+
   belongs_to :user
   has_one_attached :epub
 

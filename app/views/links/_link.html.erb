@@ -14,5 +14,5 @@
   <% if link.note.present? %>
     <p class="mt-2 italic"><%= truncate(link.note, length: 180) %></p>
   <% end %>
-  <div class="relative z-10 mt-3 w-fit"><%= render "links/toggle_read", link: link, small: true %></div>
+  <div class="relative z-10 mt-3 w-fit"><%= render "shared/toggle_read", record: link, small: true %></div>
 </article>

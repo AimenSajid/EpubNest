@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_09_065131) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_09_080522) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -46,6 +46,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_09_065131) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "epub_checksum", null: false
+    t.boolean "read", default: false, null: false
     t.index ["user_id", "epub_checksum"], name: "index_books_on_user_id_and_epub_checksum", unique: true
     t.check_constraint "length(author) <= 255", name: "books_author_length"
     t.check_constraint "length(epub_checksum) <= 255", name: "books_epub_checksum_length"

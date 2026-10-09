@@ -4,6 +4,7 @@ Rails.application.routes.draw do
     member do
       get :file
       get :read
+      patch :toggle_read
     end
   end
   resources :links do

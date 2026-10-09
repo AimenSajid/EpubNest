@@ -5,8 +5,16 @@
   <%= link_to "Add a book", new_book_path, class: "btn btn-primary" %>
 </div>
 
+<nav class="mb-6 flex gap-5 border-b border-rule">
+  <%= filter_tab "All", nil %>
+  <%= filter_tab "Unread", "unread" %>
+  <%= filter_tab "Read", "read" %>
+</nav>
+
 <% if @books.any? %>
   <div class="grid gap-4 sm:grid-cols-2"><%= render @books %></div>
+<% elsif params[:filter].present? %>
+  <p class="empty">No books here.</p>
 <% else %>
   <p class="empty">No books yet. <%= link_to "Add a book", new_book_path, class: "link" %>.</p>
 <% end %>
