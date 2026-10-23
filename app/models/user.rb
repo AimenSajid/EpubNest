@@ -7,7 +7,6 @@ class User < ApplicationRecord
 
   has_secure_password
   has_many :books, dependent: :destroy
-  has_many :links, dependent: :destroy
   has_many :sessions, dependent: :destroy
 
   normalizes :email, with: ->(email) { email.strip.downcase }
@@ -19,4 +18,6 @@ class User < ApplicationRecord
   validates :reader_theme, inclusion: { in: READER_THEMES }
   validates :reader_flow, inclusion: { in: READER_FLOWS }
   validates :reader_font_size, numericality: { only_integer: true, in: READER_FONT_SIZES }
+  # has_secure_password ignores a blank new password, which would report a change that didn't happen.
+  validates :password, presence: true, on: :password_change
 end

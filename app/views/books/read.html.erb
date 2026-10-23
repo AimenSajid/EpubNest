@@ -3,8 +3,10 @@
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 
 <%# Settings start from the user's saved values, so the first paint is already right. %>
-<%= tag.div data: { controller: "reader", action: "keydown@window->reader#turn",
+<%= tag.div data: { controller: "reader", action: "keydown@window->reader#turn visibilitychange@document->reader#leave",
               reader_url_value: file_book_path(@book), reader_settings_url_value: user_path(format: :json),
+              reader_progress_url_value: progress_book_path(@book, format: :json), reader_location_value: @book.location,
+              reader_bookmarks_url_value: book_bookmarks_path(@book), reader_bookmarks_value: @book.bookmarks.in_reading_order,
               reader_font_value: Current.user.reader_font, reader_size_value: Current.user.reader_font_size,
               reader_theme_value: Current.user.reader_theme, reader_flow_value: Current.user.reader_flow,
               reader_min_size_value: User::READER_FONT_SIZES.min, reader_max_size_value: User::READER_FONT_SIZES.max } do %>
@@ -13,6 +15,15 @@
     <select data-reader-target="chapters" data-action="reader#jump" aria-label="Chapters" class="input w-auto" hidden>
       <option value="">Chapters</option>
     </select>
+    <details class="relative">
+      <summary class="btn btn-small list-none">Bookmarks</summary>
+      <div class="card absolute left-0 z-20 mt-1 max-h-96 w-80 overflow-y-auto">
+        <ol data-reader-target="bookmarks" class="peer divide-y divide-rule"></ol>
+        <p class="meta hidden peer-empty:block">No bookmarks yet.</p>
+      </div>
+    </details>
+    <button type="button" data-reader-target="bookmarkButton" data-action="reader#toggleBookmark" aria-pressed="false"
+            class="btn btn-small aria-pressed:border-accent aria-pressed:text-accent">Bookmark this page</button>
     <%= select_tag :reader_font, options_for_select(User::READER_FONTS.map { [ it.capitalize, it ] }, Current.user.reader_font),
           aria: { label: "Font" }, class: "input w-auto", data: { action: "reader#changeFont" } %>
     <div class="flex items-center gap-1">
@@ -33,8 +44,20 @@
         style: ("color-scheme: #{Current.user.reader_theme}" unless Current.user.reader_theme == "system"),
         data: { reader_target: "viewer" } %>
 
-  <div class="mt-4 flex justify-between">
+  <div class="mt-4 flex items-center justify-between gap-4">
     <button type="button" data-action="reader#prev" class="btn">Previous</button>
+    <p data-reader-target="status" role="status" class="meta"></p>
     <button type="button" data-action="reader#next" class="btn">Next</button>
   </div>
+
+  <%# One row of the Bookmarks menu; the reader fills in the label, % and note. %>
+  <template data-reader-target="bookmarkTemplate">
+    <li class="py-2">
+      <button type="button" data-action="reader#goToBookmark" class="link text-left text-sm"></button>
+      <div class="mt-1 flex gap-2">
+        <input type="text" maxlength="1000" placeholder="Add a note" aria-label="Note" data-action="change->reader#saveNote" class="input py-1 text-sm">
+        <button type="button" data-action="reader#removeBookmark" class="btn btn-small btn-danger">Remove</button>
+      </div>
+    </li>
+  </template>
 <% end %>

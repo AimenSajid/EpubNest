@@ -1,14 +1,18 @@
 Rails.application.routes.draw do
-  resource :session
+  resource :session, only: %i[ new create destroy ] do
+    get :password, action: :edit_password
+    patch :password, action: :update_password
+  end
   resources :books, except: :show do
     member do
       get :file
+      get :cover
       get :read
       patch :toggle_read
+      patch :progress
     end
-  end
-  resources :links do
-    patch :toggle_read, on: :member # on: :member tells Rails that a custom route is for one specific record, so its URL includes that record's :id
+    # Saved from the reader's JavaScript, so always JSON.
+    resources :bookmarks, only: %i[ create update destroy ], defaults: { format: :json }
   end
   resource :user, only: %i[ show update destroy ]
   get "sign_up", to: "registrations#new", as: :sign_up

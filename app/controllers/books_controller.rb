@@ -2,13 +2,13 @@ class BooksController < ApplicationController
   # Gives Active Storage the host it needs to build the disk service's file URLs.
   include ActiveStorage::SetCurrent
   allow_unauthenticated_access only: :index
-  before_action :set_book, only: %i[ edit update destroy file read toggle_read ]
+  before_action :set_book, only: %i[ edit update destroy file cover read toggle_read progress ]
 
   # Signed-out visitors get the welcome page instead of being sent to sign in.
   def index
     return render(:welcome) unless authenticated?
 
-    @books = Current.user.books.recent.filtered(params[:filter])
+    @books = Current.user.books.with_attached_cover.recent.filtered(params[:filter])
   end
 
   def read
@@ -57,10 +57,22 @@ class BooksController < ApplicationController
     end
   end
 
+  # Where the reader stopped and how far through it is, saved by the reader as you go.
+  def progress
+    save_from_json @book, params.expect(book: [ :location, :progress ])
+  end
+
   # The owner check happens here; the link it redirects to expires in 5 minutes, so it's useless if shared.
   # Active Storage streams the file from there, so a 50 MB book never sits in this app's memory.
   def file
     redirect_to @book.epub.url(expires_in: 5.minutes)
+  end
+
+  # Same as file, for the card's cover image.
+  def cover
+    return head(:not_found) unless @book.cover.attached?
+
+    redirect_to @book.cover.url(expires_in: 5.minutes)
   end
 
   private

@@ -27,7 +27,6 @@
         <div class="flex items-center gap-5">
           <% if authenticated? %>
             <%= nav_link "Library", books_path, active: controller_name == "books" %>
-            <%= nav_link "Links", links_path, active: controller_name == "links" %>
             <%= nav_link Current.user.name, user_path, active: controller_name == "users" %>
             <%= button_to "Sign out", session_path, method: :delete, class: "tab cursor-pointer" %>
           <% else %>

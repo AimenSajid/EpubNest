@@ -20,4 +20,20 @@ class ApplicationController < ActionController::Base
 
     permitted
   end
+
+  # For the page's own JavaScript saving as it goes: the new record (201) or no content (204) on success,
+  # otherwise { error: message }, the same shape as ErrorHandling's, so the page reads every failure one way.
+  def save_from_json(record, attributes = {})
+    created = record.new_record?
+
+    respond_to do |format|
+      format.json do
+        if record.update(attributes)
+          created ? render(json: record, status: :created) : head(:no_content)
+        else
+          render json: { error: record.errors.full_messages.to_sentence }, status: :unprocessable_content
+        end
+      end
+    end
+  end
 end

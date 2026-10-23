@@ -3,3 +3,8 @@ en:
     attributes:
       book:
         epub: "File"
+      # Reads "This page is already bookmarked".
+      bookmark:
+        location: "This page"
+      user:
+        password_challenge: "Current password"

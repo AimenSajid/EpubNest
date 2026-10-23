@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_09_121225) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_23_063246) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -39,6 +39,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_09_121225) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "bookmarks", force: :cascade do |t|
+    t.integer "book_id", null: false
+    t.string "location", null: false
+    t.string "label", null: false
+    t.integer "progress", default: 0, null: false
+    t.text "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["book_id", "location"], name: "index_bookmarks_on_book_id_and_location", unique: true
+    t.check_constraint "length(label) <= 255", name: "bookmarks_label_length"
+    t.check_constraint "length(location) <= 1000", name: "bookmarks_location_length"
+    t.check_constraint "length(note) <= 1000", name: "bookmarks_note_length"
+    t.check_constraint "progress BETWEEN 0 AND 100", name: "bookmarks_progress_range"
+  end
+
   create_table "books", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "title", null: false
@@ -47,24 +62,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_09_121225) do
     t.datetime "updated_at", null: false
     t.string "epub_checksum", null: false
     t.boolean "read", default: false, null: false
+    t.string "location"
+    t.integer "progress", default: 0, null: false
     t.index ["user_id", "epub_checksum"], name: "index_books_on_user_id_and_epub_checksum", unique: true
     t.check_constraint "length(author) <= 255", name: "books_author_length"
     t.check_constraint "length(epub_checksum) <= 255", name: "books_epub_checksum_length"
+    t.check_constraint "length(location) <= 1000", name: "books_location_length"
     t.check_constraint "length(title) <= 255", name: "books_title_length"
-  end
-
-  create_table "links", force: :cascade do |t|
-    t.integer "user_id", null: false
-    t.string "title", null: false
-    t.string "url", null: false
-    t.text "note"
-    t.boolean "read", default: false, null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["user_id", "url"], name: "index_links_on_user_id_and_url", unique: true
-    t.check_constraint "length(note) <= 1000", name: "links_note_length"
-    t.check_constraint "length(title) <= 255", name: "links_title_length"
-    t.check_constraint "length(url) <= 2048", name: "links_url_length"
+    t.check_constraint "progress BETWEEN 0 AND 100", name: "books_progress_range"
   end
 
   create_table "sessions", force: :cascade do |t|
@@ -97,7 +102,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_09_121225) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "bookmarks", "books"
   add_foreign_key "books", "users"
-  add_foreign_key "links", "users"
   add_foreign_key "sessions", "users"
 end

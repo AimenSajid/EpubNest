@@ -2,20 +2,35 @@ class Book < ApplicationRecord
   MAX_EPUB_SIZE = 50.megabytes
   # Some EPUBs are detected as plain zips; read_metadata then proves they really are EPUBs.
   EPUB_CONTENT_TYPES = %w[ application/epub+zip application/zip ].freeze
-
-  include Readable
+  # Images every browser shows; anything else, or anything bigger, leaves the book without a cover.
+  COVER_CONTENT_TYPES = %w[ image/jpeg image/png image/gif image/webp ].freeze
+  MAX_COVER_SIZE = 5.megabytes
+  # The values ?filter= accepts, mapped to the scope each one applies.
+  FILTERS = { "unread" => :unread, "read" => :already_read }.freeze
 
   belongs_to :user
   has_one_attached :epub
+  has_one_attached :cover
+  has_many :bookmarks, dependent: :destroy
 
-  # Fills the title, author and checksum from the uploaded file before they're validated.
+  # Fills the title, author, cover and checksum from the uploaded file before they're validated.
   before_validation :read_metadata, on: :create
+  # Only when progress reaches 100, so marking a finished book unread by hand sticks until you finish it again.
+  before_save -> { self.read = true }, if: -> { will_save_change_to_progress?(to: 100) }
 
   validates :title, presence: true, length: { maximum: 255 }
   validates :author, length: { maximum: 255 }
+  validates :location, length: { maximum: 1000 }
+  validates :progress, numericality: { only_integer: true, in: 0..100 }
   validate :epub_must_be_valid
 
   scope :recent, -> { order(created_at: :desc) }
+  scope :unread, -> { where(read: false) }
+  # Not :read, which would clash with the attribute.
+  scope :already_read, -> { where(read: true) }
+
+  # Unknown filters fall back to every book, so a hand-edited URL never errors.
+  def self.filtered(name) = FILTERS.key?(name) ? public_send(FILTERS[name]) : all
 
   def byline = author.presence || "Unknown author"
 
@@ -29,18 +44,32 @@ class Book < ApplicationRecord
     metadata = epub_metadata(file.path)
     self.title = [ title, metadata["title"], File.basename(file.original_filename.to_s, ".*") ].find(&:present?)&.truncate(255)
     self.author = [ author, metadata["creator"] ].find(&:present?)&.truncate(255)
+    cover.attach(metadata["cover"]) if metadata["cover"]
   end
 
   # An EPUB is a zip whose META-INF/container.xml points at the package file holding its metadata.
   def epub_metadata(path)
     Zip::File.open(path) do |zip|
-      package = read_xml(zip, read_xml(zip, "META-INF/container.xml").at("rootfile")&.[]("full-path").to_s)
+      package_path = read_xml(zip, "META-INF/container.xml").at("rootfile")&.[]("full-path").to_s
+      package = read_xml(zip, package_path)
       %w[ title creator ].index_with { |field| package.at("metadata #{field}")&.text&.squish }
+        .merge("cover" => cover_image(zip, package, File.dirname(package_path)))
     end
   rescue Zip::Error, Errno::ENOENT
     # A flag rather than errors.add, because validation clears errors added before it runs.
     @unreadable = true
     {}
+  end
+
+  # EPUB 3 marks the cover in the package's manifest; EPUB 2 names its manifest id in a meta tag.
+  # Its href is relative to the package file. A missing or odd cover is skipped, not an unreadable book.
+  def cover_image(zip, package, dir)
+    id = package.at("metadata meta[name='cover']")&.[]("content")
+    item = package.at("manifest item[properties~='cover-image']") || package.css("manifest item").find { it["id"] == id }
+    return unless item && COVER_CONTENT_TYPES.include?(item["media-type"])
+
+    entry = zip.find_entry(Pathname(dir).join(URI.decode_uri_component(item["href"].to_s)).cleanpath.to_s)
+    { io: StringIO.new(entry.get_input_stream.read), filename: File.basename(entry.name) } if entry && entry.size <= MAX_COVER_SIZE
   end
 
   def read_xml(zip, name) = Nokogiri::XML(zip.read(name)).remove_namespaces!

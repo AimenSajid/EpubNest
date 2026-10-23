@@ -1,7 +1,7 @@
 require "rails_helper"
 
 # Behaviour shared by every page, tested once here rather than per action:
-# Authentication (signed out), owner scoping (set_book / set_link) and ErrorHandling.
+# Authentication (signed out), owner scoping (set_book / set_bookmark) and ErrorHandling.
 RSpec.describe "Access and errors", type: :request do
   let(:user) { create_user }
 
@@ -32,7 +32,9 @@ RSpec.describe "Access and errors", type: :request do
     end
 
     it "answers not found to JSON" do
-      get link_path(create_link(user: user)), as: :json
+      bookmark = create_bookmark(book: create_book(user: user))
+
+      expect { delete book_bookmark_path(bookmark.book, bookmark), as: :json }.not_to change(Bookmark, :count)
 
       expect(response).to have_http_status(:not_found)
       expect(response.parsed_body).to eq("error" => "We couldn't find what you were looking for.")
@@ -55,16 +57,11 @@ RSpec.describe "Access and errors", type: :request do
   context "with an empty form" do
     before { sign_in(user) }
 
-    it "sends you back to the form, or answers bad request to JSON, and saves nothing" do
-      post books_path, params: { book: { epub: "" } }, headers: { "HTTP_REFERER" => new_book_url }
+    it "sends you back to the form and saves nothing" do
+      expect { post books_path, params: { book: { epub: "" } }, headers: { "HTTP_REFERER" => new_book_url } }.not_to change(Book, :count)
 
       expect(response).to redirect_to(new_book_url)
       expect(flash[:alert]).to eq("You can't submit an empty form.")
-
-      post links_path, params: { link: { title: "", url: "" } }, as: :json
-
-      expect(response).to have_http_status(:bad_request)
-      expect(Book.count + Link.count).to eq(0)
     end
   end
 

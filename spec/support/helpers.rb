@@ -1,6 +1,8 @@
 # All shared spec helpers live here. Included in every spec by spec/rails_helper.rb.
 module SpecHelpers
   PASSWORD = "secret123"
+  # The smallest PNG there is: one transparent pixel.
+  PNG = Base64.decode64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=")
 
   # Zip64 headers push an EPUB's mimetype entry past where file-type detection looks for it.
   Zip.write_zip64_support = false
@@ -14,15 +16,6 @@ module SpecHelpers
     build_user(**attributes).tap(&:save!)
   end
 
-  # An unsaved link with a unique URL, owned by an unsaved user unless one is given.
-  def build_link(**attributes)
-    Link.new({ user: build_user, title: "A good read", url: "https://example.com/#{SecureRandom.hex(4)}" }.merge(attributes))
-  end
-
-  def create_link(**attributes)
-    build_link(**attributes).tap(&:save!)
-  end
-
   # An unsaved book with a generated EPUB attached, owned by an unsaved user unless one is given.
   def build_book(**attributes)
     Book.new({ user: build_user, epub: epub_upload }.merge(attributes))
@@ -32,10 +25,22 @@ module SpecHelpers
     build_book(**attributes).tap(&:save!)
   end
 
+  # An unsaved bookmark on a page of a new book unless one is given.
+  def build_bookmark(**attributes)
+    Bookmark.new({ book: build_book, location: "epubcfi(/6/4!/4/2[#{SecureRandom.hex(4)}])", label: "Chapter 1", progress: 10 }.merge(attributes))
+  end
+
+  def create_bookmark(**attributes)
+    build_bookmark(**attributes).tap(&:save!)
+  end
+
   # A tiny EPUB built on the fly with only the parts the app reads. Pass container: false for a broken one.
   # Each call is a different file (its own identifier), so one user can have several without them being duplicates.
-  def epub_upload(title: "A Good Book", author: "Jane Writer", filename: "a-good-book.epub", container: true)
+  # cover: :epub3 marks a cover image in the manifest, :epub2 names it in a meta tag.
+  def epub_upload(title: "A Good Book", author: "Jane Writer", filename: "a-good-book.epub", container: true, cover: nil)
     metadata = { identifier: SecureRandom.uuid, title:, creator: author }.compact.map { |field, value| "<dc:#{field}>#{value}</dc:#{field}>" }.join
+    metadata += %(<meta name="cover" content="cover"/>) if cover == :epub2
+    manifest = %(<manifest><item id="cover" href="images/cover.png" media-type="image/png"#{' properties="cover-image"' if cover == :epub3}/></manifest>) if cover
 
     upload(filename, "application/epub+zip") do |path|
       Zip::OutputStream.open(path) do |zip|
@@ -47,7 +52,11 @@ module SpecHelpers
           zip.write %(<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf"/></rootfiles></container>)
         end
         zip.put_next_entry("OEBPS/content.opf")
-        zip.write %(<package xmlns="http://www.idpf.org/2007/opf"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/">#{metadata}</metadata></package>)
+        zip.write %(<package xmlns="http://www.idpf.org/2007/opf"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/">#{metadata}</metadata>#{manifest}</package>)
+        if cover
+          zip.put_next_entry("OEBPS/images/cover.png")
+          zip.write PNG
+        end
       end
     end
   end

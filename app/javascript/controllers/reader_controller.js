@@ -15,33 +15,47 @@ const FLOWS = { paged: "paginated", scroll: "scrolled-doc" }
 // Shows an EPUB one page at a time. epub.js downloads the whole file once, then renders it
 // in a sandboxed iframe with the book's own scripts disabled.
 export default class extends Controller {
-  static targets = [ "viewer", "chapters", "size" ]
-  static values = { url: String, settingsUrl: String, font: String, size: Number, theme: String, flow: String, minSize: Number, maxSize: Number }
+  static targets = [ "viewer", "chapters", "size", "bookmarks", "bookmarkButton", "bookmarkTemplate", "status" ]
+  static values = { url: String, settingsUrl: String, progressUrl: String, bookmarksUrl: String, location: String, bookmarks: Array, font: String, size: Number, theme: String, flow: String, minSize: Number, maxSize: Number }
 
   async connect() {
     this.book = window.ePub(this.urlValue, { openAs: "epub" })
+    this.bookmarks = this.bookmarksValue
+    this.showBookmarks()
 
     try {
-      await this.render()
+      await this.render(this.locationValue || undefined)
       this.addChapters((await this.book.loaded.navigation).toc)
     } catch {
       this.viewerTarget.textContent = "This book couldn't be opened."
+      return
     }
+    this.locationsReady = this.loadLocations()
   }
 
   disconnect() {
+    this.saveProgress(true)
     this.book?.destroy()
+  }
+
+  // Switching tab or closing the window may be the last chance to save where the reader was.
+  leave() {
+    if (document.visibilityState === "hidden") this.saveProgress(true)
   }
 
   // Shows the book in the current flow at place (the start if none). Changing the flow rebuilds it this way,
   // because epub.js doesn't switch an open rendition cleanly; the downloaded book is reused.
-  render(place) {
-    this.rendition?.destroy() 
+  async render(place) {
+    this.rendition?.destroy()
     this.rendition = this.book.renderTo(this.viewerTarget, { width: "100%", height: "100%", flow: FLOWS[this.flowValue], spread: "none" })
     // Keys pressed while the book has focus fire inside its iframe, so they never reach the window.
     this.rendition.on("keydown", event => this.turn(event))
+    this.rendition.on("relocated", location => this.relocated(location))
     this.styleBook()
-    return this.rendition.display(place)
+    await this.rendition.display(place)
+    // The first display measures the chapter before its styles settle, which in Scroll mode lands above
+    // the place; going there again once it's laid out lands on it.
+    if (place) await this.rendition.display(place)
   }
 
   changeFont(event) {
@@ -107,11 +121,171 @@ export default class extends Controller {
 
   // The setting has already applied; this only remembers it, so a failed save isn't worth interrupting reading for.
   save(settings) {
-    fetch(this.settingsUrlValue, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json", "X-CSRF-Token": document.querySelector("meta[name=csrf-token]").content },
-      body: JSON.stringify({ user: settings })
+    this.request("PATCH", this.settingsUrlValue, { user: settings })
+  }
+
+  // Percentages need epub.js to index the whole book, which takes a few seconds, so it's done once the book
+  // is showing and kept in this browser. A book's file never changes, so neither does its index.
+  async loadLocations() {
+    const key = `locations:${this.progressUrlValue}`
+    let saved
+    try { saved = localStorage.getItem(key) } catch {}
+
+    if (saved) {
+      this.book.locations.load(saved)
+    } else {
+      await this.book.locations.generate(1600)
+      try { localStorage.setItem(key, this.book.locations.save()) } catch {}
+    }
+    this.saveProgress()
+  }
+
+  // Waits a second for the reader to settle, so paging or scrolling quickly sends one save, not dozens.
+  relocated(location) {
+    this.location = location
+    this.markPage()
+    clearTimeout(this.saveTimer)
+    this.saveTimer = setTimeout(() => this.saveProgress(), 1000)
+  }
+
+  // keepalive lets the request finish while the page is closing. Until the book is indexed there's
+  // no percentage, so only the place is saved.
+  saveProgress(keepalive = false) {
+    clearTimeout(this.saveTimer)
+    if (!this.location) return
+
+    const book = { location: this.location.start.cfi, progress: this.progressAt(this.location) }
+    const body = JSON.stringify(book)
+    if (body === this.savedBody) return
+
+    this.savedBody = body
+    this.request("PATCH", this.progressUrlValue, { book }, keepalive)
+  }
+
+  // 100 at the end, otherwise from the location index; undefined (so left out of the JSON) until it's built.
+  progressAt(location) {
+    if (location.atEnd) return 100
+    if (this.book.locations.length()) return Math.round(this.book.locations.percentageFromCfi(location.start.cfi) * 100)
+  }
+
+  request(method, url, body, keepalive = false) {
+    return fetch(url, {
+      method,
+      keepalive,
+      headers: { "Content-Type": "application/json", "Accept": "application/json", "X-CSRF-Token": document.querySelector("meta[name=csrf-token]").content },
+      body: body && JSON.stringify(body)
     })
+  }
+
+  // Adds a bookmark for the page showing, or removes the one already on it.
+  async toggleBookmark() {
+    const marked = this.pageBookmark()
+    if (marked) return this.deleteBookmark(marked)
+
+    const location = this.location
+    if (!location) return
+    // Bookmarks are listed in reading order, which needs the page's percentage.
+    await this.locationsReady
+    const response = await this.request("POST", this.bookmarksUrlValue, {
+      bookmark: { location: location.start.cfi, label: this.pageLabel(location), progress: this.progressAt(location) }
+    })
+    const body = await response.json().catch(() => ({}))
+    if (!response.ok) return this.say(body.error ?? "Bookmark couldn't be added. Please try again.")
+
+    this.bookmarks = [ ...this.bookmarks, body ].sort((a, b) => a.progress - b.progress)
+    this.showBookmarks()
+    this.say("Bookmark added.")
+  }
+
+  removeBookmark(event) {
+    this.deleteBookmark(this.bookmarkFor(event))
+  }
+
+  async deleteBookmark(bookmark) {
+    const response = await this.request("DELETE", this.bookmarkUrl(bookmark))
+    if (!response.ok) return this.say("Bookmark couldn't be removed. Please try again.")
+
+    this.bookmarks = this.bookmarks.filter(other => other !== bookmark)
+    this.showBookmarks()
+    this.say("Bookmark removed.")
+  }
+
+  goToBookmark(event) {
+    this.place = null
+    this.rendition.display(this.bookmarkFor(event).location)
+    event.target.closest("details").open = false
+  }
+
+  async saveNote(event) {
+    const bookmark = this.bookmarkFor(event)
+    const response = await this.request("PATCH", this.bookmarkUrl(bookmark), { bookmark: { note: event.target.value } })
+    if (!response.ok) return this.say("Note couldn't be saved. Please try again.")
+
+    bookmark.note = event.target.value
+    this.say("Note saved.")
+  }
+
+  showBookmarks() {
+    this.bookmarksTarget.replaceChildren(...this.bookmarks.map(bookmark => {
+      const item = this.bookmarkTemplateTarget.content.firstElementChild.cloneNode(true)
+      item.dataset.id = bookmark.id
+      item.querySelector("button").textContent = `${bookmark.label} · ${bookmark.progress}%`
+      item.querySelector("input").value = bookmark.note ?? ""
+      return item
+    }))
+    this.markPage()
+  }
+
+  // Fills the Bookmark button when the page showing has one.
+  markPage() {
+    this.bookmarkButtonTarget.setAttribute("aria-pressed", Boolean(this.pageBookmark()))
+  }
+
+  // A bookmark anywhere on the page showing, not only at its first word: reflowed text moves page breaks.
+  pageBookmark() {
+    if (!this.location) return
+
+    const cfi = new window.ePub.CFI()
+    const { start, end } = this.location
+    return this.bookmarks.find(({ location }) => cfi.compare(start.cfi, location) <= 0 && cfi.compare(location, end.cfi) <= 0)
+  }
+
+  // The chapter's name and the page's first words, e.g. "Chapter 3: It was a dark and stormy…"
+  pageLabel({ start, end }) {
+    const from = this.rendition.getRange(start.cfi)
+    const to = this.rendition.getRange(end.cfi) ?? from
+    if (!from) return "Untitled page"
+
+    const page = from.startContainer.ownerDocument.createRange()
+    page.setStart(from.startContainer, from.startOffset)
+    page.setEnd(to.endContainer, to.endOffset)
+    const words = page.toString().replace(/\s+/g, " ").trim().slice(0, 60)
+    return [ this.chapterAt(start.index, page), words && `${words}…` ].filter(Boolean).join(": ").slice(0, 255) || "Untitled page"
+  }
+
+  // The last contents entry that starts before the page ends, since one file can hold several chapters.
+  chapterAt(index, page) {
+    return [ ...this.chaptersTarget.options ].findLast(({ value }) => {
+      if (!value || this.book.spine.get(value)?.index !== index) return false
+
+      const heading = page.startContainer.ownerDocument.getElementById(value.split("#")[1])
+      return !heading || page.comparePoint(heading, 0) <= 0
+    })?.text.trim()
+  }
+
+  bookmarkFor(event) {
+    return this.bookmarks.find(bookmark => bookmark.id === Number(event.target.closest("li").dataset.id))
+  }
+
+  bookmarkUrl(bookmark) {
+    return `${this.bookmarksUrlValue}/${bookmark.id}`
+  }
+
+  // Shows a short message under the book, gone after a few seconds.
+  say(message) {
+    this.statusTarget.textContent = message
+    clearTimeout(this.statusTimer)
+    this.statusTimer = setTimeout(() => this.statusTarget.textContent = "", 3000)
   }
 
   prev() {
@@ -144,7 +318,7 @@ export default class extends Controller {
     this.chaptersTarget.hidden = toc.length === 0
   }
 
-  // Sub-chapters are indented under their chapter.
+  // Sub-chapters are indented under their chapter with a special widespace and the function is called recurssively again so that its schildren can also be added to the array.
   chapterOptions(items, depth = 0) {
     return items.flatMap(item => [
       new Option(`${" ".repeat(depth)}${item.label.trim()}`, item.href),

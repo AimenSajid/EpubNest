@@ -4,7 +4,7 @@ module ApplicationHelper
     link_to name, target, class: active ? "tab tab-active" : "tab"
   end
 
-  # One of the All / Unread / Read tabs on the current list page. A nil filter means "All".
+  # One of the library's All / Unread / Read tabs, keeping the rest of the URL. A nil filter means "All".
   def filter_tab(name, filter)
     nav_link name, url_for(filter:), active: params[:filter].presence == filter
   end

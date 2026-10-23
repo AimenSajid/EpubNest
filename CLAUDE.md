@@ -19,17 +19,22 @@ bin/ci                                     # setup, rubocop, bundler-audit, impo
 
 ## Domain
 
-- `User` (name, email, password via `has_secure_password`) `has_many :books`, `:links` and `:sessions`, all `dependent: :destroy`.
+- `User` (name, email, password via `has_secure_password`) `has_many :books` and `:sessions`, both `dependent: :destroy`.
+  - Changing the password saves with the `:password_change` context, which adds a presence validation on `password`: `has_secure_password` silently ignores a blank one. `password_challenge` (the current password) is checked by `has_secure_password` and labelled "Current password" in `config/locales/en.yml`.
   - Reader settings: `reader_font` (`READER_FONTS`: serif / sans / mono), `reader_font_size` (`READER_FONT_SIZES`, 80..200, percent) `reader_theme` (`READER_THEMES`: system / light / dark) and `reader_flow` (`READER_FLOWS`: paged / scroll). They default to serif, 100, system and paged.
-- `Book` (title, author, read) `belongs_to :user` and `has_one_attached :epub`. `read` defaults to false.
+- `Book` (title, author, read, location, progress) `belongs_to :user`, `has_many :bookmarks, dependent: :destroy`, `has_one_attached :epub` and `has_one_attached :cover`. `read` defaults to false.
+  - `location` is where the reader stopped (an EPUB CFI) and `progress` is the percentage read (0–100, default 0).
+  - A `before_save` sets `read` when `progress` changes to 100. So reaching the end marks the book read, but a book marked unread by hand stays unread while it sits at 100%.
   - On create, `read_metadata` opens the EPUB with rubyzip, follows `META-INF/container.xml` to the package file, and fills `title` from `dc:title` (falling back to the filename) and `author` from `dc:creator`.
   - The file must be `application/epub+zip` or `application/zip` (Marcel sees some EPUBs as plain zips), at most `MAX_EPUB_SIZE` (50 MB, which the error message is built from), and readable. One custom validation gives one message per problem.
+  - `read_metadata` also attaches the cover image, if any: EPUB 3 marks it in the manifest (`properties="cover-image"`), EPUB 2 names its manifest id in `<meta name="cover">`. Its href is relative to the package file. Only `COVER_CONTENT_TYPES` (jpeg, png, gif, webp) up to `MAX_COVER_SIZE` (5 MB) are taken; a missing or odd cover leaves the book without one rather than making it unreadable.
   - `read_metadata` also copies the blob's checksum into `epub_checksum`. The same file can be in a library only once ("File is already in your library"), but different users, or different editions, are fine.
-  - `recent` scope; `byline` falls back to "Unknown author".
+  - Scopes `recent`, `unread` and `already_read` (not `read`, because that would clash with the attribute), and `filtered(name)`, which maps `?filter=unread|read` (`FILTERS`) to a scope and any other value to `all`. `byline` falls back to "Unknown author".
+- `Bookmark` (location, label, progress, note) `belongs_to :book`: a page saved inside a book.
+  - `location` is the page's CFI, `label` the chapter and first words (filled in by the reader), `progress` the page's percentage, `note` optional.
+  - The same page can be bookmarked once per book ("This page is already bookmarked", via the locale's `bookmark.location: "This page"`).
+  - `in_reading_order` orders by `progress`; `as_json` gives only `id location label progress note`.
 - `Session` (user_agent, ip_address) `belongs_to :user`, with one row per signed-in browser.
-- `Link` (title, url, note, read) `belongs_to :user`. `note` is optional and `read` defaults to false.
-- `Book` and `Link` both include the `Readable` concern (`app/models/concerns/readable.rb`). It adds the scopes `unread` and `already_read` (not `read`, because that would clash with the attribute), and `filtered(name)`, which maps `?filter=unread|read` to a scope and any other value to `all`.
-- `Link` also has a `recent` scope. `Link#host` is used for display and falls back to the full URL if parsing fails.
 
 Rules are enforced at all three layers:
 
@@ -46,39 +51,46 @@ Rules are enforced at all three layers:
 | `books.author` | `maxlength` 255 | length ≤ 255 | CHECK ≤ 255 (nullable) |
 | `books.epub` | `required`, `accept=".epub,application/epub+zip"` | attached, EPUB type, ≤ 50 MB, readable | — |
 | `books.read` | — | — | `null: false`, default false |
+| `books.location` | — (set by the reader) | length ≤ 1000 | CHECK ≤ 1000 (nullable) |
+| `books.progress` | — (set by the reader) | integer in 0..100 | `null: false`, default 0, CHECK BETWEEN 0 AND 100 |
 | `books.epub_checksum` | — (set from the file) | not already in this user's library | `null: false`, CHECK ≤ 255, unique index on `[user_id, epub_checksum]` (it also serves `user_id` lookups) |
-| `links.title` | `required`, `maxlength` 255 | presence, length ≤ 255 | `null: false`, CHECK ≤ 255 |
-| `links.url` | `required`, `maxlength` 2048, `pattern="https?://.+"` | presence, length ≤ 2048, anchored http/https format, uniqueness scoped to user; normalized with strip | `null: false`, CHECK ≤ 2048, unique index on `[user_id, url]` (it also serves `user_id` lookups, so there is no separate index) |
-| `links.note` | `maxlength` 1000 | length ≤ 1000 | CHECK ≤ 1000 (nullable) |
-| `links.read` | — | — | `null: false`, default false |
+| `books.cover` | — (from the EPUB) | jpeg / png / gif / webp, ≤ 5 MB, or skipped | — |
+| `bookmarks.location` | — (set by the reader) | presence, length ≤ 1000, unique per book | `null: false`, CHECK ≤ 1000, unique index on `[book_id, location]` (it also serves `book_id` lookups) |
+| `bookmarks.label` | — (set by the reader) | presence, length ≤ 255 | `null: false`, CHECK ≤ 255 |
+| `bookmarks.progress` | — (set by the reader) | integer in 0..100 | `null: false`, default 0, CHECK BETWEEN 0 AND 100 |
+| `bookmarks.note` | `maxlength` 1000 | length ≤ 1000 | CHECK ≤ 1000 (nullable) |
 
 SQLite ignores `limit:`, which is why lengths are CHECK constraints.
 
 ## Web layer
 
-- **Everything is private.** A user only ever sees their own books and links. Signed-out visitors to `/` get `books/welcome` (Sign in / Sign up buttons) instead of a redirect; every other page except sign-in and sign-up requires sign-in.
-- `root` is `books#index`, titled "My library": `Current.user.books.recent.filtered(params[:filter])` with All / Unread / Read tabs.
-- `BooksController` (HTML only) has index/new/create/edit/update/destroy plus `file`, `read` and `toggle_read`. There is no show page: a card opens the reader, and create, update and destroy all redirect to the library.
+- **Everything is private.** A user only ever sees their own books. Signed-out visitors to `/` get `books/welcome` (Sign in / Sign up buttons) instead of a redirect; every other page except sign-in and sign-up requires sign-in.
+- `root` is `books#index`, titled "My library": `Current.user.books.with_attached_cover.recent.filtered(params[:filter])` with All / Unread / Read tabs.
+- `BooksController` (HTML only) has index/new/create/edit/update/destroy plus `file`, `cover`, `read`, `toggle_read` and `progress`. There is no show page: a card opens the reader, and create, update and destroy all redirect to the library.
   - Create takes only the EPUB (`expect_form(:book, [ :epub ])`); edit changes only title and author.
+  - `progress` (`PATCH /books/:id/progress.json`) saves `location` and `progress` from the reader.
+    - It, `UsersController#update` and `BookmarksController` create/update use `ApplicationController#save_from_json(record, attributes)`, which is JSON only: 201 with the record when it was new, 204 otherwise, or 422 with `{ "error": full messages }`, the same shape as `ErrorHandling`, so the reader reads every failure one way.
   - `file` checks ownership with `set_book`, then redirects to `@book.epub.url(expires_in: 5.minutes)` (`ActiveStorage::SetCurrent` supplies the host). Active Storage serves EPUBs as attachments whatever disposition you ask for, since they aren't on its inline list; epub.js fetches it in the background, so that doesn't matter.
     - Active Storage streams the file from there, so a 50 MB book never sits in app memory, and a shared link is useless after 5 minutes.
     - Don't link to `rails_blob_path`: those signed URLs never expire.
     - The redirect can't use `fresh_when`, because a cached 302 would point at an expired link. The reader downloads the whole EPUB once per open.
-- `links#index` at `/links`, titled "My links", shows `Current.user.links.recent.filtered(params[:filter])` with the same tabs. `ApplicationHelper#filter_tab` links to the current page (`url_for(filter:)`), so it serves both lists.
-- Routes: `resources :books, except: :show` plus `file`, `read` and `patch :toggle_read` member routes; `resources :links` plus a `patch :toggle_read` member route; `resource :user, only: %i[ show update destroy ]` (singular, `/user`); sign-up at `GET/POST /sign_up` (`RegistrationsController`).
+  - `cover` does the same for the card's cover image (404 when there's none).
+- `BookmarksController` (JSON only: the routes default to `format: :json`) has create, update (the note only) and destroy under `/books/:book_id/bookmarks`. `set_book` is `Current.user.books.find`, then `@book.bookmarks.find`, so someone else's book or bookmark is a 404. Create permits `location`, `label` and `progress`; a racing duplicate hits the unique index and `duplicate_message` "This page is already bookmarked." (409). There's no index: the read page passes the book's bookmarks in as a Stimulus value.
+- `SessionsController` also has `edit_password` / `update_password` at `GET/PATCH /session/password` (linked from the Account page), for the signed-in user (`Current.user`, no id in the URL).
+  - The form asks for the current password (`password_challenge`), the new one and a repeat, each `required` and `maxlength` 72.
+  - One transaction saves with `context: :password_change` and destroys the user's other sessions, so every other browser is signed out and this one stays signed in. "Your password was changed." redirects to the Account page; a failure re-renders the form with 422.
+  - It has its own rate limit (10 per 3 minutes, `name: "password"`), since it checks the current password.
+- `ApplicationHelper#filter_tab` builds the library's All / Unread / Read tabs with `url_for(filter:)`.
+- Routes: `resource :session, only: %i[ new create destroy ]` plus `password`; `resources :books, except: :show` plus `file`, `cover`, `read`, `patch :toggle_read` and `patch :progress` member routes and nested `bookmarks`; `resource :user, only: %i[ show update destroy ]` (singular, `/user`); sign-up at `GET/POST /sign_up` (`RegistrationsController`).
 - `/user` is the signed-in user's Account page (name, email, Delete account). `PATCH /user.json` saves the reader settings (only those four are permitted) and answers 204, or 422 with the errors; the reader calls it with the CSRF token. `UsersController` uses `@user = Current.user`, and the URL has no id, so nobody can reach another user's account.
-- Ownership is enforced by scoping: `set_book` / `set_link` are `Current.user.books.find(id)` / `Current.user.links.find(id)`. Someone else's record raises `RecordNotFound` and is handled like a missing one, so the app doesn't reveal it exists.
+- Ownership is enforced by scoping: `set_book` is `Current.user.books.find(id)`. Someone else's record raises `RecordNotFound` and is handled like a missing one, so the app doesn't reveal it exists.
   - There is no separate owner guard and no `current_user?` helper.
-  - Params never include `user_id`; new records are built with `Current.user.books.build` / `Current.user.links.build`.
-- `toggle_read` (books and links) sets `read` to the `read` param the button sends (`!record.read?`) rather than flipping it, so a second click from a stale tab can't undo the first. It then `redirect_back_or_to` the page the button was on with "Marked as read." / "Marked as unread.".
+  - Params never include `user_id`; new records are built with `Current.user.books.build`.
+- `toggle_read` sets `read` to the `read` param the button sends (`!book.read?`) rather than flipping it, so a second click from a stale tab can't undo the first. It then `redirect_back_or_to` the page the button was on with "Marked as read." / "Marked as unread.".
 - Saves and deletes use the non-bang methods with if/else. Bang methods appear only inside transactions, where a rollback needs them:
   - sign-up creates the user and its session together;
-  - account deletion destroys the user (and its books and links) and the session together, with `terminate_session!` last because a rollback can't restore the cookie. It then redirects to sign-in.
-- JSON: every `LinksController` action except `new`/`edit` also answers `.json` via `respond_to`; the HTML branches are unchanged.
-  - The shape is `Link#as_json`: `id title url note read created_at updated_at` plus `host`, never `user_id`. No Jbuilder.
-  - Success: index/show/update/toggle_read 200, create 201 with `Location`, destroy 204. Validation failures 422 with `@link.errors`.
-  - Signed out: `request_authentication` answers 401 to JSON.
-  - Auth is still the session cookie, so writes need the CSRF token (`X-CSRF-Token` from the meta tag). There are no API tokens.
+  - account deletion destroys the user (and its books) and the session together, with `terminate_session!` last because a rollback can't restore the cookie. It then redirects to sign-in.
+- JSON is only for the reader's own saves (progress, settings, bookmarks). Signed out, `request_authentication` answers 401 to JSON. Auth is the session cookie, so writes need the CSRF token (`X-CSRF-Token` from the meta tag). There are no API tokens and no Jbuilder.
 - Views:
   - `books/read` is the reader: a `reader` Stimulus controller (`app/javascript/controllers/reader_controller.js`) with Previous / Next buttons, ← / → keys and a Chapters menu.
     - epub.js downloads the whole EPUB once from `file_book_path` (`openAs: "epub"`, since that URL has no `.epub` extension) and renders it one page at a time in a sandboxed iframe, with the book's scripts disabled.
@@ -98,11 +110,24 @@ SQLite ignores `limit:`, which is why lengths are CHECK constraints.
     - Reflowed text keeps its old scroll offset, which points at another page or past the end. So after a font, size or mode change, `restyle` re-`display`s the CFI where you were.
       - That place is kept across several changes in a row, so they don't creep back a page each.
       - Prev, Next or a chapter jump clears it.
+    - Progress:
+      - The reader opens at the saved `location`.
+        - `render` displays it twice: the first display measures the chapter before its styles settle, which in Scroll mode lands above the place.
+      - On `relocated`, it saves `{ location, progress }` with `PATCH /books/:id/progress.json`.
+        - The save is debounced by about one second.
+        - It also saves straight away, with `keepalive`, on `disconnect` and when the tab is hidden (`visibilitychange@document->reader#leave`).
+        - It skips a save when nothing changed.
+      - `progress` is 100 at the end, otherwise `book.locations.percentageFromCfi`.
+        - The location index comes from `locations.generate(1600)` after the book shows, cached in `localStorage` under `locations:<progress url>`.
+        - Until it's ready, only the location is sent.
+    - Bookmarks:
+      - "Bookmark this page" adds a bookmark for the page showing, or removes the one on it. `aria-pressed` fills the button when any bookmark lies between the page's start and end CFIs (`ePub.CFI#compare`), because reflowed text moves page breaks.
+      - Adding waits for the location index (`locationsReady`), since the list is in reading order by %. The label is the last contents entry that starts before the page (one file can hold several chapters) plus the page's first 60 characters.
+      - The Bookmarks menu (`<details>`) lists label and %, jumps to a bookmark, saves its note on `change` and removes it. Rows are cloned from a `<template>` in the view; `this.bookmarks` is the list in memory.
+      - Messages show under the book for 3 seconds (`say`): "Bookmark added.", "Bookmark removed.", "Note saved.", or the server's error / "… couldn't be … Please try again.".
     - Keys pressed while the book has focus fire inside its iframe, so `rendition.on("keydown")` forwards them to `turn` too.
     - The page sets `turbo-cache-control: no-cache`, and `disconnect` destroys the book, so a Turbo restore never shows a dead reader.
-  - `books/_book` is the card in the library. Like `links/_link`, its title's `::after` layer stretches over the card, but here it opens the reader. The read toggle, Edit and Delete sit above that layer with `relative z-10`. Read books are dimmed and show a "Read" badge.
-  - `links/_link` is the card on the links page. The whole card opens the link's show page: the title's `::after` layer stretches over it. Only the site name opens the saved URL, in a new tab; it and the toggle sit above that layer with `relative z-10`. Read links are dimmed and show a "Read" badge.
-  - `shared/_toggle_read` is the read/unread button for any `Readable` record (`record:`). It builds its path with `polymorphic_path([ :toggle_read, record ])`; pass `small: true` for the compact card version.
+  - `books/_book` is the card in the library. Its title's `::after` layer stretches over the card and opens the reader. The read toggle, Edit and Delete sit above that layer with `relative z-10`. Read books are dimmed and show a "Read" badge. Each card shows "42% read" (or "Not started" when there's no location) and a thin progress bar. The cover sits on the left (`image_tag cover_book_path(book)`, lazy, decorative `alt=""`), or a plain placeholder block without one.
   - `shared/_errors` lists form error messages with no summary heading.
   - External links open with `target="_blank" rel="noopener"`.
 
@@ -118,13 +143,12 @@ SQLite ignores `limit:`, which is why lengths are CHECK constraints.
 
 - `ErrorHandling` (included in `ApplicationController`) rescues:
   - `RecordNotFound`: a bad or missing id redirects home.
-  - `RecordNotUnique`: two submits racing past the uniqueness validation redirect back with `duplicate_message`. It defaults to "That book is already in your library."; `LinksController` overrides it until Links is removed.
+  - `RecordNotUnique`: two submits racing past the uniqueness validation redirect back with `duplicate_message`. It defaults to "That book is already in your library."; `BookmarksController` overrides it.
   - `ParameterMissing`: via `expect_form`, an all-blank form redirects back with "You can't submit an empty form."
   - `InvalidAuthenticityToken`: an expired form redirects home.
 - Every handler goes through `respond_with_error(message, status, back:)`. JSON requests get `{ "error": message }` with 404, 409, 400, 422 or 500 respectively; browsers are redirected back (`back: true`) or home.
 - A `StandardError` catch-all is registered in production only. On `/` it renders `public/500.html` to avoid a redirect loop.
 - Unknown URLs hit the catch-all route `errors#not_found` (JSON gets 404), which is last in the routes and excludes `/rails/*`.
-- `config/brakeman.ignore` holds one reviewed false positive: the `link_to @link.url` href, which is safe because of the anchored http/https validation. Its fingerprint changes when that line or `set_link` changes; regenerate it then.
 
 ## Authentication
 
@@ -133,24 +157,26 @@ Built from `bin/rails generate authentication` and adapted as in the Posts app:
 - Session helpers are the bang versions, `start_new_session_for!` and `terminate_session!`.
 - Sign-in is rate limited to 10 attempts per 3 minutes.
 - Every action requires sign-in unless it opts out with `allow_unauthenticated_access`. Only books index (which renders the welcome page when signed out), registrations, sessions new/create and errors not_found opt out.
+- Changing the password signs out every other browser (see Web layer).
 - There is no password reset: the generator's `PasswordsController`, its views and routes were deleted. Don't re-run the generator; it overwrites `User` and the users migration.
 
 ## Specs
 
 - **Conventions:** read `.claude/spec-conventions.md` before writing or changing specs. The `project-spec-writer` skill in `.claude/skills/` does this for you. Both were copied from the Posts app, and rules tagged `[stated]` win over everything except RuboCop.
 - **Spec types:** only model specs (`spec/models`) and request specs (`spec/requests`), always with an explicit `type:`.
-- **Test data:** no FactoryBot or fixtures. Use `build_user`, `create_user`, `build_book`, `create_book`, `build_link`, `create_link` and `sign_in` from `spec/support/helpers.rb`.
-  - `epub_upload(title:, author:, filename:, container:)` builds a tiny EPUB on the fly (`container: false` makes an unreadable one). Each call gets its own `dc:identifier`, so two calls are never duplicates; reuse one upload to make a duplicate. Don't name a `let` `upload`: it would hide the helper's private `upload` method. `pdf_upload` is a non-EPUB. The helper turns off rubyzip's Zip64 headers so Marcel detects the result as `application/epub+zip`.
+- **Test data:** no FactoryBot or fixtures. Use `build_user`, `create_user`, `build_book`, `create_book`, `build_bookmark`, `create_bookmark` and `sign_in` from `spec/support/helpers.rb`.
+  - `epub_upload(title:, author:, filename:, container:, cover:)` builds a tiny EPUB on the fly (`container: false` makes an unreadable one; `cover: :epub3` or `:epub2` adds `SpecHelpers::PNG` as its cover). Each call gets its own `dc:identifier`, so two calls are never duplicates; reuse one upload to make a duplicate. Don't name a `let` `upload`: it would hide the helper's private `upload` method. `pdf_upload` is a non-EPUB. The helper turns off rubyzip's Zip64 headers so Marcel detects the result as `application/epub+zip`.
   - Uploads land in `tmp/storage`, which `rails_helper` deletes after the suite. Jobs use the `:test` adapter, so Active Storage's analyze/purge jobs don't run.
 - **Each scenario once, about 1 : 1 with app code** by line count:
-  - `spec/requests/access_spec.rb` tests what every page shares, once each: signed out (HTML redirect and JSON 401), someone else's record (HTML not-found redirect and JSON 404), an unknown URL, an empty form, and the duplicate-upload race (the one place a stub is used).
+  - `spec/requests/access_spec.rb` tests what every page shares, once each: signed out (HTML redirect and JSON 401), someone else's record (HTML not-found redirect for a book, JSON 404 for a bookmark), an unknown URL, an empty form, and the duplicate-upload race (the one place a stub is used).
   - Resource specs don't repeat those per action.
   - Validations live in model specs. Each form's request spec has one 422 example.
   - Rules that apply to several fields share an example, and each model has one example proving its DB constraints (NOT NULL, CHECKs, unique indexes) with validations skipped.
   - `errors_on(record, attribute)` in the helpers validates the record and returns that attribute's errors.
 - **Coverage:**
-  - models: `User` (presence, email uniqueness, name length at 50 and 51, reader settings' defaults, allowed values and size range), `Book` (metadata and its fallbacks, file checks, title and author at 255 and 256, duplicates, `recent` and `filtered`), `Link` (presence, url format and strip, uniqueness, limits, `as_json`), each with its DB constraints;
-  - books: the library (cards, a filter tab), the welcome page, `file` (download and 5-minute expiry), the reader page with saved settings, upload, edit, delete, and toggle_read (including a stale tab);
-  - users: the account page, `PATCH /user.json` (success ignoring other fields, 422), and account deletion with its books and links;
-  - links (to be removed): each outcome once, with JSON only where it differs (list, 201 with `Location`, 422 errors, 204).
-- **Not yet covered:** `SessionsController`, and `RegistrationsController` beyond the empty form.
+  - models: `User` (presence, email uniqueness, name length at 50 and 51, a blank new password when changing it, reader settings' defaults, allowed values and size range), `Bookmark` (presence, limits, one per page per book, reading order), `Book` (metadata and its fallbacks, the cover both ways and none, file checks, title and author at 255 and 256, location and progress limits, marking read at 100, duplicates, `recent` and `filtered`), each with its DB constraints;
+  - books: the library (cards with their progress and cover, a filter tab), the welcome page, `file` (download and 5-minute expiry), `cover` (image, or 404 without one), the reader page with saved settings, place and bookmarks, upload, edit, delete, toggle_read (including a stale tab), and `PATCH /books/:id/progress.json` (success, 422);
+  - bookmarks: create (201, duplicate 422), update (note only, 204), destroy (204);
+  - sessions: the change password form, a change (other browsers signed out, this one kept) and a wrong current password (422);
+  - users: the account page, `PATCH /user.json` (success ignoring other fields, 422), and account deletion with its books and their bookmarks.
+- **Not yet covered:** sign-in and sign-out in `SessionsController`, and `RegistrationsController` beyond the empty form.

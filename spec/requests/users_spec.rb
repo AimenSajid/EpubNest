@@ -27,19 +27,18 @@ RSpec.describe "Users", type: :request do
 
       expect(user.reload.reader_font_size).to eq(100)
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body["reader_font_size"]).to include("must be in 80..200")
+      expect(response.parsed_body).to eq("error" => "Reader font size must be in 80..200")
     end
   end
 
   describe "DELETE /user" do
-    it "deletes your account with its books and links and signs you out" do
-      create_book(user: user)
-      create_link(user: user)
+    it "deletes your account with its books and their bookmarks, and signs you out" do
+      create_bookmark(book: create_book(user: user))
 
-      expect { delete user_path }.to change(User, :count).by(-1).and change(Book, :count).by(-1).and change(Link, :count).by(-1)
+      expect { delete user_path }.to change(User, :count).by(-1).and change(Book, :count).by(-1).and change(Bookmark, :count).by(-1)
 
       expect(response).to redirect_to(new_session_path)
-      expect(flash[:notice]).to eq("Your account, books and links were deleted.")
+      expect(flash[:notice]).to eq("Your account and books were deleted.")
       expect(cookies[:session_id]).to be_blank
     end
   end

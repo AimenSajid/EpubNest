@@ -38,6 +38,15 @@ RSpec.describe User, type: :model do
     expect(errors_on(build_user(reader_font_size: 100.5), :reader_font_size)).to include("must be an integer")
   end
 
+  it "requires a new password when changing it, since has_secure_password ignores a blank one" do
+    user = User.find(create_user.id)
+
+    user.password = ""
+
+    expect(user.valid?(:password_change)).to be(false)
+    expect(user.errors[:password]).to include("can't be blank")
+  end
+
   it "can't save what the validations reject, even when they're skipped" do
     taken = create_user
 
