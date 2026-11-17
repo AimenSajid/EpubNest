@@ -180,3 +180,42 @@ Built from `bin/rails generate authentication` and adapted as in the Posts app:
   - sessions: the change password form, a change (other browsers signed out, this one kept) and a wrong current password (422);
   - users: the account page, `PATCH /user.json` (success ignoring other fields, 422), and account deletion with its books and their bookmarks.
 - **Not yet covered:** sign-in and sign-out in `SessionsController`, and `RegistrationsController` beyond the empty form.
+
+## Plan
+
+The app was built in increments. Each one is a working, specced slice that ends with `CLAUDE.md` and `README.md` updated, `bin/ci` passing and a commit. Ask before adding features beyond this list.
+
+### Done
+1. Upload an EPUB to the library: Active Storage, metadata read with rubyzip.
+2. Read a book in the browser with epub.js.
+3. Library cards open the reader, so there's no show page.
+4. Mark a book read or unread, with All / Unread / Read tabs.
+5. Reader settings: font, size, light / dark / system, and paged / scroll (5b), saved on the user.
+6. Progress: reopens where you stopped, shows a percentage, and marks the book read at 100%.
+7. Bookmarks inside a book, with notes.
+8. Covers taken from the EPUB. Summaries (`dc:description`) were skipped on 2026-10-12 and can be picked up later.
+9. Change password, which signs out every other browser.
+10. Links removed, so it's only a reading app.
+
+Dropped on 2026-11-13: making the app installable (PWA, Add to Home Screen). The generator's `apple-mobile-web-app-capable` / `mobile-web-app-capable` meta tags were removed; the icons stay, for browser tabs and bookmarks.
+
+### Left, in order
+1. **Styling pass (next).** The reader toolbar, library grid, covers, welcome page, and the layout on a phone (the iPhone's notch and home bar). Known bug: the toolbar's Chapters menu stretches to full width (`.input` sets `w-full`, so `w-auto` loses) and pushes the other controls onto a second row. Ask the user for design preferences before starting.
+2. **Read aloud** with the browser's Web Speech API (free, runs on the device).
+   - It goes in a new `narrator_controller.js`, which reaches the reader through a Stimulus outlet. The reader gains a `pageText()` method, shared with `pageLabel`.
+   - Voice and speed are saved per device in `localStorage`; there's no migration.
+   - The sentence being read isn't highlighted.
+   - It speaks one sentence at a time (`Intl.Segmenter`) and turns the page by itself at the end of each page.
+   - Pause works by cancelling and remembering the current sentence, then speaking it again on resume.
+   - It stops on `disconnect` and pauses when the tab is hidden. iOS Safari reads only while the page is on screen.
+3. **Hosting on an Oracle Cloud Always Free VM.** Render's free tier has no persistent disk, and Cloudflare can't run Ruby.
+   - Ampere A1 VM running Ubuntu, with ports 80 and 443 opened in both the security list and `iptables`.
+   - A DuckDNS subdomain, with Caddy getting HTTPS automatically. Puma runs under systemd.
+   - Set the production `database: storage/production.sqlite3` (it's commented out today) and `config.hosts`.
+   - Nightly backups with `sqlite3 .backup` and a tarball of `storage/`. Document the deploy and update steps in the README rather than adding a script.
+4. **Offline reading (on hold).** It would need its own service worker. Without the app being installed, Safari clears a site's data after 7 days unused. Decide whether to keep it.
+
+### Housekeeping
+- The latest commit `ee20419` ("Removed the links from the reading list") also holds Increments 6–9. Rename it before the first push.
+- The tags `backup/main` and `backup/side` hold the history from before the author rewrite (work email). Delete them once the rewrite is confirmed, and never push them.
+- There's no remote yet. This repo commits as `Aimen Sajid <aimensajid953@gmail.com>` (repo-local config); the global git identity stays the work email.

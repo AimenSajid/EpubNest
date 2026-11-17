@@ -1,4 +1,4 @@
-# Reading List
+# EpubNest
 
 A small Rails app for reading books in the browser. Upload an EPUB and it goes into your library; open it and the reader picks up where you stopped.
 
