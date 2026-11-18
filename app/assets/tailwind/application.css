@@ -181,3 +181,20 @@
     @apply border-danger;
   }
 }
+
+/* The reader's book box (data-theme) can differ from the site. Light and dark force a color-scheme, so the
+   light-dark() tokens pick that side; sepia is light with warmer paper and softer ink. */
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+[data-theme="sepia"] {
+  color-scheme: light;
+  --color-page: #f3e7cf;
+  --color-ink: #3b2c1c;
+  --color-muted: #6b563f;
+}

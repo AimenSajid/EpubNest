@@ -16,9 +16,9 @@ RSpec.describe "Users", type: :request do
 
   describe "PATCH /user.json" do
     it "saves the reader settings, ignoring any other field it sends" do
-      patch user_path, params: { user: { reader_font: "mono", reader_font_size: 150, reader_flow: "scroll", reader_theme: "dark", name: "Hacker" } }, as: :json
+      patch user_path, params: { user: { reader_font: "mono", reader_font_size: 150, reader_flow: "scroll", reader_theme: "sepia", name: "Hacker" } }, as: :json
 
-      expect(user.reload).to have_attributes(reader_font: "mono", reader_font_size: 150, reader_flow: "scroll", reader_theme: "dark", name: "Reader")
+      expect(user.reload).to have_attributes(reader_font: "mono", reader_font_size: 150, reader_flow: "scroll", reader_theme: "sepia", name: "Reader")
       expect(response).to have_http_status(:no_content)
     end
 

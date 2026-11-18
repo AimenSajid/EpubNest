@@ -124,6 +124,9 @@ Every color is a `light-dark()` pair. `:root` uses `color-scheme: light dark`, s
 - **edge**: borders that must be seen: inputs and secondary buttons (3.3:1+ in both schemes).
 - **blank**: the missing-cover placeholder.
 
+### Reader themes
+The book's card in the reader takes its own theme through `data-theme` (rules at the end of `application.css`): **light** and **dark** force that side of every token; **sepia** is light with `page #f3e7cf`, `ink #3b2c1c` (11:1) and `muted #6b563f` (5.7:1); **system** follows the OS. The toolbar never changes theme.
+
 ### Status
 - **danger** (brick red): destructive buttons, form errors, error flashes. A status color, not a second accent: never used for decoration.
 
@@ -199,6 +202,9 @@ Header: the Lora wordmark in plum on the left, `.nav-link` items on the right (`
 - **In the grid:** cover (`.cover`, 2:3), then a `.progress` bar, the title (two lines, `text-sm font-semibold`) and the author (`.meta`, one line). Read books are dimmed to 60% and get a "Read" `.badge`. The whole card opens the reader.
 - **Continue reading card:** `.card` with an 80px cover, title, author, progress bar, "42% read", and a plum **Continue** link.
 - **Missing cover:** `.cover .cover-blank`, a `bg-blank` block with the title in Lora and the author set at the bottom, clear of the Options button.
+
+### Reader (signature component)
+One quiet toolbar row: a quiet "Library" back link, the Chapters select, icon buttons for Bookmark this page (filled when the page is marked) and the Bookmarks menu, and **Aa** for Font, Size, Layout and Theme. The book sits in a `.card` capped at `max-w-2xl` (65–75 characters a line at 100%), filling the height of the screen (`100dvh` minus the chrome); paragraphs get a 1.6 line height. Previous / Next are quiet buttons with chevrons under the book, with reader messages between them. Menus close on an outside click or Escape.
 
 ## Do's and Don'ts
 

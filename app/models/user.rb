@@ -1,7 +1,7 @@
 class User < ApplicationRecord
   # Reader settings. reader_controller.js maps each font name to a CSS font stack.
   READER_FONTS = %w[ serif sans mono ].freeze
-  READER_THEMES = %w[ system light dark ].freeze
+  READER_THEMES = %w[ system light sepia dark ].freeze
   READER_FLOWS = %w[ paged scroll ].freeze
   READER_FONT_SIZES = 80..200
 

@@ -75,7 +75,7 @@ RSpec.describe "Books", type: :request do
 
       get read_book_path(book)
 
-      expect(response.body).to include(%(data-reader-url-value="#{file_book_path(book)}"), %(style="color-scheme: dark"))
+      expect(response.body).to include(%(data-reader-url-value="#{file_book_path(book)}"), %(data-theme="dark"))
       expect(response.body).to include(%(data-reader-font-value="mono"), %(data-reader-size-value="150"), %(data-reader-flow-value="scroll"))
       expect(response.body).to include(%(data-reader-location-value="epubcfi(/6/4!/4/2)"), %(data-reader-progress-url-value="#{progress_book_path(book, format: :json)}"))
       expect(response.body).to include(%(data-reader-bookmarks-url-value="#{book_bookmarks_path(book)}"), "&quot;label&quot;:&quot;Chapter 9&quot;")

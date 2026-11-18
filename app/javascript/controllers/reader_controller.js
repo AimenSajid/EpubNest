@@ -15,7 +15,7 @@ const FLOWS = { paged: "paginated", scroll: "scrolled-doc" }
 // Shows an EPUB one page at a time. epub.js downloads the whole file once, then renders it
 // in a sandboxed iframe with the book's own scripts disabled.
 export default class extends Controller {
-  static targets = [ "viewer", "chapters", "size", "bookmarks", "bookmarkButton", "bookmarkTemplate", "status" ]
+  static targets = [ "frame", "viewer", "chapters", "size", "bookmarks", "bookmarkButton", "bookmarkTemplate", "status" ]
   static values = { url: String, settingsUrl: String, progressUrl: String, bookmarksUrl: String, location: String, bookmarks: Array, font: String, size: Number, theme: String, flow: String, minSize: Number, maxSize: Number }
 
   async connect() {
@@ -105,15 +105,16 @@ export default class extends Controller {
   }
 
   // Books bring their own colors and fonts. Override them with the reader's: the book box's colors
-  // for its color-scheme (light-dark() in the palette), on a transparent page, in the chosen font.
+  // for its theme (the frame's data-theme picks them in application.css), on a transparent page, in the chosen font.
   styleBook() {
-    this.viewerTarget.style.colorScheme = this.themeValue === "system" ? "" : this.themeValue
-    // An iframe whose color-scheme differs from its page's gets an opaque background, so match it.
-    const scheme = this.themeValue === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : this.themeValue
+    this.frameTarget.dataset.theme = this.themeValue
+    // An iframe whose color-scheme differs from its page's gets an opaque background, so match it. Sepia is light.
+    const scheme = { light: "light", sepia: "light", dark: "dark" }[this.themeValue] ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
     this.rendition.themes.default({
       html: { "color-scheme": `${scheme} !important`, background: "transparent !important" },
       body: { background: "transparent !important" },
-      "body, body *": { color: `${getComputedStyle(this.viewerTarget).color} !important`, "font-family": `${FONTS[this.fontValue]} !important` }
+      "body, body *": { color: `${getComputedStyle(this.viewerTarget).color} !important`, "font-family": `${FONTS[this.fontValue]} !important` },
+      "p, li, blockquote, dd": { "line-height": "1.6 !important" }
     })
     this.rendition.themes.fontSize(`${this.sizeValue}%`)
     this.sizeTarget.textContent = `${this.sizeValue}%`

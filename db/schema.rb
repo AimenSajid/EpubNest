@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_23_063246) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_18_230000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -97,7 +97,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_23_063246) do
     t.check_constraint "reader_flow IN ('paged', 'scroll')", name: "users_reader_flow_allowed"
     t.check_constraint "reader_font IN ('serif', 'sans', 'mono')", name: "users_reader_font_allowed"
     t.check_constraint "reader_font_size BETWEEN 80 AND 200", name: "users_reader_font_size_range"
-    t.check_constraint "reader_theme IN ('system', 'light', 'dark')", name: "users_reader_theme_allowed"
+    t.check_constraint "reader_theme IN ('system', 'light', 'sepia', 'dark')", name: "users_reader_theme_allowed"
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"

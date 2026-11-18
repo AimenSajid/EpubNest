@@ -21,7 +21,7 @@ bin/ci                                     # setup, rubocop, bundler-audit, impo
 
 - `User` (name, email, password via `has_secure_password`) `has_many :books` and `:sessions`, both `dependent: :destroy`.
   - Changing the password saves with the `:password_change` context, which adds a presence validation on `password`: `has_secure_password` silently ignores a blank one. `password_challenge` (the current password) is checked by `has_secure_password` and labelled "Current password" in `config/locales/en.yml`.
-  - Reader settings: `reader_font` (`READER_FONTS`: serif / sans / mono), `reader_font_size` (`READER_FONT_SIZES`, 80..200, percent) `reader_theme` (`READER_THEMES`: system / light / dark) and `reader_flow` (`READER_FLOWS`: paged / scroll). They default to serif, 100, system and paged.
+  - Reader settings: `reader_font` (`READER_FONTS`: serif / sans / mono), `reader_font_size` (`READER_FONT_SIZES`, 80..200, percent) `reader_theme` (`READER_THEMES`: system / light / sepia / dark) and `reader_flow` (`READER_FLOWS`: paged / scroll). They default to serif, 100, system and paged.
 - `Book` (title, author, read, location, progress) `belongs_to :user`, `has_many :bookmarks, dependent: :destroy`, `has_one_attached :epub` and `has_one_attached :cover`. `read` defaults to false.
   - `location` is where the reader stopped (an EPUB CFI) and `progress` is the percentage read (0–100, default 0).
   - A `before_save` sets `read` when `progress` changes to 100. So reaching the end marks the book read, but a book marked unread by hand stays unread while it sits at 100%.
@@ -45,7 +45,7 @@ Rules are enforced at all three layers:
 | `users.password_digest` | `required`, `maxlength` 72 | `has_secure_password` | `null: false` |
 | `users.reader_font` | `<select>` of `READER_FONTS` | inclusion | `null: false`, default "serif", CHECK IN list |
 | `users.reader_font_size` | A− / A+ clamped to the range in JS | integer in 80..200 | `null: false`, default 100, CHECK BETWEEN 80 AND 200 |
-| `users.reader_theme` | `<select>` of `READER_THEMES` | inclusion | `null: false`, default "system", CHECK IN list |
+| `users.reader_theme` | `<select>` of `READER_THEMES` | inclusion | `null: false`, default "system", CHECK IN list (sepia added 2026-11-18) |
 | `users.reader_flow` | `<select>` of `READER_FLOWS` | inclusion | `null: false`, default "paged", CHECK IN list |
 | `books.title` | `required`, `maxlength` 255 (edit form) | presence, length ≤ 255 | `null: false`, CHECK ≤ 255 |
 | `books.author` | `maxlength` 255 | length ≤ 255 | CHECK ≤ 255 (nullable) |
@@ -94,17 +94,19 @@ SQLite ignores `limit:`, which is why lengths are CHECK constraints.
 - Views:
   - `books/read` is the reader: a `reader` Stimulus controller (`app/javascript/controllers/reader_controller.js`) with Previous / Next buttons, ← / → keys and a Chapters menu.
     - epub.js downloads the whole EPUB once from `file_book_path` (`openAs: "epub"`, since that URL has no `.epub` extension) and renders it one page at a time in a sandboxed iframe, with the book's scripts disabled.
-    - The toolbar has a Font menu, A− / size / A+, a Paged / Scroll menu and a System / Light / Dark menu. Each change applies at once and is saved with `PATCH /user.json`.
-      - The page renders with the saved values: Stimulus values, and `color-scheme` on the book's box.
+    - The toolbar is one quiet row: Library, Chapters, Bookmark this page (an icon with `aria-pressed`), the Bookmarks menu, and **Aa**, a menu holding Font, Size (smaller / % / larger), Layout (Paged / Scroll) and Theme (System / Light / Sepia / Dark). Both menus are `<details>` closed on an outside click or Escape by `menu_controller.js`. Each change applies at once and is saved with `PATCH /user.json`.
+      - The page renders with the saved values: Stimulus values, and `data-theme` on the book's card (the `frame` target).
       - A failed save is ignored, because the setting has already applied.
     - Paged / Scroll map to epub.js's `paginated` and `scrolled-doc` flows (`FLOWS`).
       - Scroll mode scrolls one chapter; Prev / Next and ← / → move between chapters.
       - Changing the flow rebuilds the rendition with `render(place)` at the current CFI, reusing the downloaded book, because epub.js's `rendition.flow()` doesn't switch an open rendition cleanly.
       - The viewer hides `.epub-container`'s horizontal overflow with an important arbitrary variant: epub.js sets overflow inline, and in Scroll mode the scrollbar would make the full-width book scroll sideways.
-    - Light / Dark set `color-scheme` on the book's box only (the `viewer` target: `card text-ink`), so its own background and text resolve the palette's `light-dark()` colours for that scheme. The toolbar and Previous / Next always match the rest of the site. "System" leaves it to the OS.
+    - The theme is `data-theme` on the book's card only (the `frame` target, which holds the card's padding; epub.js measures the unpadded `viewer` inside it). `application.css` maps light / dark to a `color-scheme`, so the card's `light-dark()` colours follow, and sepia to light with its own paper, ink and muted colours. The toolbar and Previous / Next always match the rest of the site. "System" matches no rule, so it follows the OS.
+    - The page is capped at `max-w-2xl`, about 65–75 characters a line at 100%.
     - `styleBook` injects CSS into the book with `rendition.themes.default`:
       - a transparent page, and the book box's computed text colour and the chosen font stack on every element, with `!important` to beat the book's CSS;
-      - the same `color-scheme` on the iframe's `html`, since a browser paints an iframe whose scheme differs from its page with an opaque background;
+      - the same `color-scheme` on the iframe's `html` (sepia counts as light), since a browser paints an iframe whose scheme differs from its page with an opaque background;
+      - a 1.6 line height on paragraphs, list items and quotes;
       - the size, through `themes.fontSize`.
       - The font stacks are `FONTS` in the controller, one per `User::READER_FONTS` name.
     - Reflowed text keeps its old scroll offset, which points at another page or past the end. So after a font, size or mode change, `restyle` re-`display`s the CFI where you were.
@@ -137,7 +139,7 @@ SQLite ignores `limit:`, which is why lengths are CHECK constraints.
 
 `app/assets/tailwind/application.css` holds the "Lending desk" tokens (warm paper, plum accent) as `@theme` values: colors `paper`, `page`, `ink`, `muted`, `rule`, `edge` (borders that must be seen), `blank` (missing cover), `accent`, `accent-deep`, `on-accent` and `danger` (destructive and errors only); radii `box` / `inner` / `cover`; shadows `card` / `lift`; `--ease-out`.
 - **Dark mode:** each color is `light-dark(light, dark)`, and `:root` has `color-scheme: light dark`. So the OS setting picks the values, and any element can force one with its own `color-scheme` (the reader's Light / Dark). Views never use `dark:` variants.
-- **Component classes** (`@apply`): `btn` (secondary), `btn-primary`, `btn-quiet`, `btn-danger`, `btn-small`, `label`, `input`, `card`, `link`, `meta`, `badge`, `tabs` / `tab` / `tab-active` (segmented control), `nav-link` / `nav-link-active`, `empty`, `flash` / `flash-alert`, `cover` / `cover-blank` / `cover-blank-title`, `progress` / `progress-fill`, `menu-item`.
+- **Component classes** (`@apply`): `btn` (secondary), `btn-primary`, `btn-quiet`, `btn-danger`, `btn-small`, `label`, `input`, `card`, `link`, `meta`, `badge`, `tabs` / `tab` / `tab-active` (segmented control), `nav-link` / `nav-link-active`, `menu-item`, `empty`, `flash` / `flash-alert`, `cover` / `cover-blank` / `cover-blank-title`, `progress` / `progress-fill`. The reader's themes are `[data-theme]` rules at the end of the file.
 - **Fonts:** Lora (headings, via `font-serif`) and Figtree (everything else, `font-sans`, the body default), self-hosted from `app/assets/fonts` so no request goes to Google.
 - **Component sheet:** `/design-lab/components` (development only, `DesignLabController`) shows every piece in light and dark. Its sample books are `design/samples/books.json`; covers come from `tmp/design-lab/covers` when present.
 - **Class names:** build them from literal strings, never interpolated fragments, so Tailwind's scanner finds them.
@@ -199,24 +201,24 @@ The app was built in increments. Each one is a working, specced slice that ends 
 8. Covers taken from the EPUB. Summaries (`dc:description`) were skipped on 2026-10-12 and can be picked up later.
 9. Change password, which signs out every other browser.
 10. Links removed, so it's only a reading app.
+11. Styling pass (2026-11-18): the "Lending desk" design (DESIGN.md, design/taste.md, `/design-lab/components`), a sepia reader theme, and the reader's Aa menu. A fresh-session `/impeccable critique` + `audit` review is still to do.
 
 Dropped on 2026-11-13: making the app installable (PWA, Add to Home Screen). The generator's `apple-mobile-web-app-capable` / `mobile-web-app-capable` meta tags were removed; the icons stay, for browser tabs and bookmarks.
 
 ### Left, in order
-1. **Styling pass (next).** The reader toolbar, library grid, covers, welcome page, and the layout on a phone (the iPhone's notch and home bar). Known bug: the toolbar's Chapters menu stretches to full width (`.input` sets `w-full`, so `w-auto` loses) and pushes the other controls onto a second row. Ask the user for design preferences before starting.
-2. **Read aloud** with the browser's Web Speech API (free, runs on the device).
+1. **Read aloud** (next) with the browser's Web Speech API (free, runs on the device).
    - It goes in a new `narrator_controller.js`, which reaches the reader through a Stimulus outlet. The reader gains a `pageText()` method, shared with `pageLabel`.
    - Voice and speed are saved per device in `localStorage`; there's no migration.
    - The sentence being read isn't highlighted.
    - It speaks one sentence at a time (`Intl.Segmenter`) and turns the page by itself at the end of each page.
    - Pause works by cancelling and remembering the current sentence, then speaking it again on resume.
    - It stops on `disconnect` and pauses when the tab is hidden. iOS Safari reads only while the page is on screen.
-3. **Hosting on an Oracle Cloud Always Free VM.** Render's free tier has no persistent disk, and Cloudflare can't run Ruby.
+2. **Hosting on an Oracle Cloud Always Free VM.** Render's free tier has no persistent disk, and Cloudflare can't run Ruby.
    - Ampere A1 VM running Ubuntu, with ports 80 and 443 opened in both the security list and `iptables`.
    - A DuckDNS subdomain, with Caddy getting HTTPS automatically. Puma runs under systemd.
    - Set the production `database: storage/production.sqlite3` (it's commented out today) and `config.hosts`.
    - Nightly backups with `sqlite3 .backup` and a tarball of `storage/`. Document the deploy and update steps in the README rather than adding a script.
-4. **Offline reading (on hold).** It would need its own service worker. Without the app being installed, Safari clears a site's data after 7 days unused. Decide whether to keep it.
+3. **Offline reading (on hold).** It would need its own service worker. Without the app being installed, Safari clears a site's data after 7 days unused. Decide whether to keep it.
 
 ### Housekeeping
 - The latest commit `ee20419` ("Removed the links from the reading list") also holds Increments 6–9. Rename it before the first push.

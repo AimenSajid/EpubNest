@@ -24,7 +24,7 @@ RSpec.describe User, type: :model do
   end
 
   it "is invalid with a font, layout or mode the reader doesn't offer" do
-    user = build_user(reader_font: "comic", reader_flow: "spread", reader_theme: "sepia")
+    user = build_user(reader_font: "comic", reader_flow: "spread", reader_theme: "neon")
 
     expect(user).not_to be_valid
     expect(user.errors.attribute_names).to include(:reader_font, :reader_flow, :reader_theme)
@@ -52,7 +52,7 @@ RSpec.describe User, type: :model do
 
     expect { build_user(name: nil).save!(validate: false) }.to raise_error(ActiveRecord::NotNullViolation)
     expect { build_user(email: taken.email).save!(validate: false) }.to raise_error(ActiveRecord::RecordNotUnique)
-    [ { name: "a" * 51 }, { reader_font: "comic" }, { reader_flow: "spread" }, { reader_theme: "sepia" }, { reader_font_size: 201 } ].each do |bad|
+    [ { name: "a" * 51 }, { reader_font: "comic" }, { reader_flow: "spread" }, { reader_theme: "neon" }, { reader_font_size: 201 } ].each do |bad|
       expect { build_user(**bad).save!(validate: false) }.to raise_error(ActiveRecord::CheckViolation)
     end
   end
