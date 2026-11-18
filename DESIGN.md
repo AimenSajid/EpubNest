@@ -198,7 +198,7 @@ Header: the Lora wordmark in plum on the left, `.nav-link` items on the right (`
 ### Book card (signature component)
 - **In the grid:** cover (`.cover`, 2:3), then a `.progress` bar, the title (two lines, `text-sm font-semibold`) and the author (`.meta`, one line). Read books are dimmed to 60% and get a "Read" `.badge`. The whole card opens the reader.
 - **Continue reading card:** `.card` with an 80px cover, title, author, progress bar, "42% read", and a plum **Continue** link.
-- **Missing cover:** `.cover .cover-blank`, a `bg-blank` block with the title in Lora at the top and the author at the bottom.
+- **Missing cover:** `.cover .cover-blank`, a `bg-blank` block with the title in Lora and the author set at the bottom, clear of the Options button.
 
 ## Do's and Don'ts
 

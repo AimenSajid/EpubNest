@@ -2,7 +2,7 @@
 <% books = sample_books
 reading = books.select { it.progress.between?(1, 99) }.first(3)
 blank = books.find { it.cover.nil? }
-cover = ->(b) { b.cover ? image_tag(b.cover, alt: "", class: "cover") : tag.div(class: "cover cover-blank") { tag.span(b.title, class: "cover-blank-title") + tag.span(b.author, class: "text-xs text-muted") } }
+cover = ->(b) { b.cover ? image_tag(b.cover, alt: "", class: class_names("cover", "opacity-60": b.read)) : tag.div(class: class_names("cover cover-blank", "opacity-60": b.read)) { tag.span(b.title, class: "cover-blank-title") + tag.span(b.author, class: "text-xs text-muted") } }
 progress = ->(b) { tag.div(class: "progress", role: "progressbar", aria: { label: "Progress", valuenow: b.progress, valuemin: 0, valuemax: 100 }) { tag.i(class: "progress-fill", style: "width: #{b.progress}%") } }
 section = ->(title, &block) { tag.section(class: "border-t border-rule py-10") { tag.h2(title, class: "mb-6 text-xl font-semibold") + capture(&block) } } %>
 <!DOCTYPE html>
@@ -145,7 +145,7 @@ section = ->(title, &block) { tag.section(class: "border-t border-rule py-10") {
         <h3 class="mb-4 font-semibold">Book in the grid: in progress, read (dimmed), not started, missing cover, long title</h3>
         <div class="grid grid-cols-3 gap-x-5 gap-y-7 sm:grid-cols-5">
           <% [ reading.first, books.find(&:read), books.find { it.progress.zero? && it.cover }, blank, books[20] ].each do |b| %>
-            <a class="group <%= "opacity-60" if b.read %>" href="#">
+            <a class="group" href="#">
               <%= cover.(b) %>
               <div class="mt-2"><%= progress.(b) %></div>
               <p class="mt-2 line-clamp-2 text-sm leading-snug font-semibold group-hover:underline"><%= b.title %></p>

@@ -1,20 +1,53 @@
 <% content_for :title, "My library" %>
+<%# The three books opened most recently and not finished; only on the All tab, so a filter shows just its books. %>
+<% reading = params[:filter].blank? ? @books.select { it.location && !it.read? }.max_by(3, &:updated_at) : [] %>
 
-<div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-  <h1 class="text-3xl font-bold">My library</h1>
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <h1 class="text-4xl font-semibold">My library <span class="meta ml-1 font-sans font-normal"><%= pluralize(@books.size, "book") %></span></h1>
   <%= link_to "Add a book", new_book_path, class: "btn btn-primary" %>
 </div>
 
-<nav class="tabs mb-6" aria-label="Filter">
+<nav class="tabs mb-10" aria-label="Filter">
   <%= filter_tab "All", nil %>
   <%= filter_tab "Unread", "unread" %>
   <%= filter_tab "Read", "read" %>
 </nav>
 
+<% if reading.any? %>
+  <section class="mb-10" aria-labelledby="continue-reading">
+    <h2 id="continue-reading" class="mb-4 text-xl font-semibold">Continue reading</h2>
+    <%# A swipeable strip on a phone, three across from md up. %>
+    <div class="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0">
+      <% reading.each do |book| %>
+        <article class="card relative flex w-[86%] shrink-0 snap-start gap-4 p-4 md:w-auto">
+          <div class="w-20 shrink-0"><%= render "books/cover", book: %></div>
+          <div class="flex min-w-0 flex-1 flex-col gap-1">
+            <p class="line-clamp-2 font-semibold"><%= book.title %></p>
+            <p class="meta line-clamp-1"><%= book.byline %></p>
+            <div class="progress mt-auto" role="progressbar" aria-label="Progress" aria-valuenow="<%= book.progress %>" aria-valuemin="0" aria-valuemax="100">
+              <span class="progress-fill" style="width: <%= book.progress %>%"></span>
+            </div>
+            <p class="meta tabular-nums"><%= book.progress %>% read</p>
+            <%= link_to read_book_path(book), class: "link mt-1 w-fit font-semibold no-underline after:absolute after:inset-0 hover:underline" do %>
+              Continue<span class="sr-only"> <%= book.title %></span>
+            <% end %>
+          </div>
+        </article>
+      <% end %>
+    </div>
+  </section>
+<% end %>
+<h2 class="<%= reading.any? ? "mb-4 text-xl font-semibold" : "sr-only" %>"><%= { "unread" => "Unread books", "read" => "Read books" }.fetch(params[:filter].to_s, "All books") %></h2>
+
 <% if @books.any? %>
-  <div class="grid gap-4 sm:grid-cols-2"><%= render @books %></div>
+  <div class="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-[repeat(auto-fill,minmax(132px,1fr))] sm:gap-x-5 sm:gap-y-8">
+    <%= render @books %>
+  </div>
 <% elsif params[:filter].present? %>
   <p class="empty">No books here.</p>
 <% else %>
-  <p class="empty">No books yet. <%= link_to "Add a book", new_book_path, class: "link" %>.</p>
+  <div class="empty">
+    <p class="mb-4">No books yet.</p>
+    <%= link_to "Add a book", new_book_path, class: "btn btn-primary" %>
+  </div>
 <% end %>

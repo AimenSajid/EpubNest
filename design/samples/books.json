@@ -1,122 +1,770 @@
 [
   {
     "title": "Frankenstein",
-    "author": "Mary Shelley",
-    "cover": "/images/covers/mary-shelley_frankenstein/a2a4d948cd6d7eaa6bd1ce223fe17e4380689b5a/cover@2x.jpg"
+    "author": "Mary Shelley"
   },
   {
     "title": "Pride and Prejudice",
-    "author": "Jane Austen",
-    "cover": "/images/covers/jane-austen_pride-and-prejudice/495dd49502f1fd5609a27a16f5af2f0a387accb4/cover@2x.jpg"
+    "author": "Jane Austen"
   },
   {
     "title": "Dracula",
-    "author": "Bram Stoker",
-    "cover": "/images/covers/bram-stoker_dracula/a02c17aca72aec342c861065c62cd25559a6d960/cover@2x.jpg"
+    "author": "Bram Stoker"
   },
   {
     "title": "Meditations",
-    "author": "Marcus Aurelius",
-    "cover": "/images/covers/marcus-aurelius_meditations_george-long/463d624aab8bb716f04517f2a7e58ba99847d045/cover@2x.jpg"
+    "author": "Marcus Aurelius"
   },
   {
     "title": "Alice’s Adventures in Wonderland",
-    "author": "Lewis Carroll",
-    "cover": "/images/covers/lewis-carroll_alices-adventures-in-wonderland_john-tenniel/6646aa82efefe0c673971c9df73c778c6f87d383/cover@2x.jpg"
+    "author": "Lewis Carroll"
   },
   {
     "title": "Short Fiction",
-    "author": "Joseph Conrad",
-    "cover": "/images/covers/joseph-conrad_short-fiction/531f9e65ba027ce80c8ecd413c611fd681de7ebc/cover@2x.jpg"
+    "author": "Joseph Conrad"
   },
   {
     "title": "Moral Letters to Lucilius",
-    "author": "Seneca",
-    "cover": "/images/covers/seneca_moral-letters-to-lucilius_richard-m-gummere/fe38d1832736657dfcee9f4396214479ecaee971/cover@2x.jpg"
+    "author": "Seneca"
   },
   {
     "title": "The Count of Monte Cristo",
-    "author": "Alexandre Dumas",
-    "cover": "/images/covers/alexandre-dumas_the-count-of-monte-cristo_chapman-and-hall/c819d1266b6f91c00f460389467ffdaa582d0ea6/cover@2x.jpg"
+    "author": "Alexandre Dumas"
   },
   {
     "title": "Suspense",
-    "author": "Henry Seton Merriman",
-    "cover": "/images/covers/henry-seton-merriman_suspense/fb5a98953c6a9c43d1fd76515981a43b1ef3aae3/cover@2x.jpg"
+    "author": "Henry Seton Merriman"
   },
   {
     "title": "Moby Dick",
-    "author": "Herman Melville",
-    "cover": "/images/covers/herman-melville_moby-dick/d30d8f15cb2f832ae68dbbc08e6b2a154aa6d109/cover@2x.jpg"
+    "author": "Herman Melville"
   },
   {
     "title": "The Adventures of Sherlock Holmes",
-    "author": "Arthur Conan Doyle",
-    "cover": "/images/covers/arthur-conan-doyle_the-adventures-of-sherlock-holmes/a8e833d443c0db97e1e05312725bbf2a406f0df8/cover@2x.jpg"
+    "author": "Arthur Conan Doyle"
   },
   {
     "title": "The Picture of Dorian Gray",
-    "author": "Oscar Wilde",
-    "cover": "/images/covers/oscar-wilde_the-picture-of-dorian-gray/dd3646f331ad1bb43a4085a8a343cd57fd114d9b/cover@2x.jpg"
+    "author": "Oscar Wilde"
   },
   {
     "title": "Jane Eyre",
-    "author": "Charlotte Brontë",
-    "cover": "/images/covers/charlotte-bronte_jane-eyre/315cd8030f893603f1cd1c5df3d11e000bfc3c8f/cover@2x.jpg"
+    "author": "Charlotte Brontë"
   },
   {
     "title": "Crime and Punishment",
-    "author": "Fyodor Dostoevsky",
-    "cover": "/images/covers/fyodor-dostoevsky_crime-and-punishment_constance-garnett/79f3212ab29250fa73d7e66149549c9d736466df/cover@2x.jpg"
+    "author": "Fyodor Dostoevsky"
   },
   {
     "title": "The Time Machine",
-    "author": "H. G. Wells",
-    "cover": "/images/covers/h-g-wells_the-time-machine/974914346ad9e79cf998605783ecd534716ce12c/cover@2x.jpg"
+    "author": "H. G. Wells"
   },
   {
     "title": "The Great Gatsby",
-    "author": "F. Scott Fitzgerald",
-    "cover": "/images/covers/f-scott-fitzgerald_the-great-gatsby/399c03297cdb569cde0a0e487576c5fc3ca96ed3/cover@2x.jpg"
+    "author": "F. Scott Fitzgerald"
   },
   {
     "title": "Short Fiction",
-    "author": "John Buchan",
-    "cover": "/images/covers/john-buchan_short-fiction/626a4939edc2bae200fea1c7985cc22c99dcb15e/cover@2x.jpg"
+    "author": "John Buchan"
   },
   {
     "title": "The Prisoner in the Opal",
-    "author": "A. E. W. Mason",
-    "cover": "/images/covers/a-e-w-mason_the-prisoner-in-the-opal/9c0feebabd1a815225806a7a94cbac55bd1b4023/cover@2x.jpg"
+    "author": "A. E. W. Mason"
   },
   {
     "title": "The Vultures",
-    "author": "Henry Seton Merriman",
-    "cover": "/images/covers/henry-seton-merriman_the-vultures/da18a91366127b30c81543dfa1b37645b3479973/cover@2x.jpg"
+    "author": "Henry Seton Merriman"
   },
   {
     "title": "The Emperor of Portugallia",
-    "author": "Selma Lagerlöf",
-    "cover": "/images/covers/selma-lagerlof_the-emperor-of-portugallia_velma-swanston-howard/66247d8e391e179d394d8771bad5a4c5e9f47efc/cover@2x.jpg"
+    "author": "Selma Lagerlöf"
   },
   {
     "title": "The Extraordinary Adventures of Arsène Lupin, Gentleman-Burglar",
-    "author": "Maurice Leblanc",
-    "cover": "/images/covers/maurice-leblanc_the-extraordinary-adventures-of-arsene-lupin-gentleman-burglar_george-morehead/5e85efa7fea0506a0ac96563c73b9c6b47cb9242/cover@2x.jpg"
+    "author": "Maurice Leblanc"
   },
   {
     "title": "Ivanov",
-    "author": "Anton Chekhov",
-    "cover": "/images/covers/anton-chekhov_ivanov_constance-garnett/7b0e1d032ebf5effe82187941ecd535d26155af8/cover@2x.jpg"
+    "author": "Anton Chekhov"
   },
   {
     "title": "Robur the Conqueror",
-    "author": "Jules Verne",
-    "cover": "/images/covers/jules-verne_robur-the-conqueror_sampson-low-marston-searle-rivington/a2fc9aed6ec5b5e60da2c791f6a5dc137c98ef97/cover@2x.jpg"
+    "author": "Jules Verne"
   },
   {
     "title": "The Green Mummy",
-    "author": "Fergus Hume",
-    "cover": "/images/covers/fergus-hume_the-green-mummy/0a63b29f9eba17e3b3fb9fa429cc104328651f47/cover@2x.jpg"
+    "author": "Fergus Hume"
+  },
+  {
+    "title": "The Strange Case of Dr. Jekyll and Mr. Hyde",
+    "author": "Robert Louis Stevenson"
+  },
+  {
+    "title": "The Brothers Karamazov",
+    "author": "Fyodor Dostoevsky"
+  },
+  {
+    "title": "Sir Nigel",
+    "author": "Arthur Conan Doyle"
+  },
+  {
+    "title": "The Mystery of the Barranca",
+    "author": "Herman Whitaker"
+  },
+  {
+    "title": "The Gold Bag",
+    "author": "Carolyn Wells"
+  },
+  {
+    "title": "The Storm of Steel",
+    "author": "Ernst Jünger"
+  },
+  {
+    "title": "The Art of War",
+    "author": "Sun Tzu"
+  },
+  {
+    "title": "Walden",
+    "author": "Henry David Thoreau"
+  },
+  {
+    "title": "Wuthering Heights",
+    "author": "Emily Brontë"
+  },
+  {
+    "title": "Beautiful Stories from Shakespeare",
+    "author": "E. Nesbit"
+  },
+  {
+    "title": "A Christmas Carol",
+    "author": "Charles Dickens"
+  },
+  {
+    "title": "Tao Te Ching",
+    "author": "Laozi"
+  },
+  {
+    "title": "Sense and Sensibility",
+    "author": "Jane Austen"
+  },
+  {
+    "title": "A Study in Scarlet",
+    "author": "Arthur Conan Doyle"
+  },
+  {
+    "title": "Middlemarch",
+    "author": "George Eliot"
+  },
+  {
+    "title": "Of One Blood",
+    "author": "Pauline E. Hopkins"
+  },
+  {
+    "title": "The Odyssey",
+    "author": "Homer"
+  },
+  {
+    "title": "The Cave Girl",
+    "author": "Edgar Rice Burroughs"
+  },
+  {
+    "title": "On the Making of Man",
+    "author": "Gregory of Nyssa"
+  },
+  {
+    "title": "Treasure Island",
+    "author": "Robert Louis Stevenson"
+  },
+  {
+    "title": "A Tale of Two Cities",
+    "author": "Charles Dickens"
+  },
+  {
+    "title": "Short Fiction",
+    "author": "Edgar Allan Poe"
+  },
+  {
+    "title": "Dialogues",
+    "author": "Plato"
+  },
+  {
+    "title": "The Origin of Species",
+    "author": "Charles Darwin"
+  },
+  {
+    "title": "The Prince",
+    "author": "Niccolò Machiavelli"
+  },
+  {
+    "title": "War and Peace",
+    "author": "Leo Tolstoy"
+  },
+  {
+    "title": "Short Works",
+    "author": "Epictetus"
+  },
+  {
+    "title": "The Hound of the Baskervilles",
+    "author": "Arthur Conan Doyle"
+  },
+  {
+    "title": "Dialogues",
+    "author": "Seneca"
+  },
+  {
+    "title": "Anna Karenina",
+    "author": "Leo Tolstoy"
+  },
+  {
+    "title": "Don Quixote",
+    "author": "Miguel de Cervantes Saavedra"
+  },
+  {
+    "title": "Discourses",
+    "author": "Epictetus"
+  },
+  {
+    "title": "Great Expectations",
+    "author": "Charles Dickens"
+  },
+  {
+    "title": "Anne of Green Gables",
+    "author": "L. M. Montgomery"
+  },
+  {
+    "title": "Little Women",
+    "author": "Louisa May Alcott"
+  },
+  {
+    "title": "The Sowers",
+    "author": "Henry Seton Merriman"
+  },
+  {
+    "title": "The War of the Worlds",
+    "author": "H. G. Wells"
+  },
+  {
+    "title": "To the Lighthouse",
+    "author": "Virginia Woolf"
+  },
+  {
+    "title": "Ulysses",
+    "author": "James Joyce"
+  },
+  {
+    "title": "The King in Yellow",
+    "author": "Robert W. Chambers"
+  },
+  {
+    "title": "The House of the Arrow",
+    "author": "A. E. W. Mason"
+  },
+  {
+    "title": "The Call of the Wild",
+    "author": "Jack London"
+  },
+  {
+    "title": "In Search of Lost Time",
+    "author": "Marcel Proust"
+  },
+  {
+    "title": "Emma",
+    "author": "Jane Austen"
+  },
+  {
+    "title": "The Murder of Roger Ackroyd",
+    "author": "Agatha Christie"
+  },
+  {
+    "title": "Persuasion",
+    "author": "Jane Austen"
+  },
+  {
+    "title": "Hamlet",
+    "author": "William Shakespeare"
+  },
+  {
+    "title": "Notes from Underground",
+    "author": "Fyodor Dostoevsky"
+  },
+  {
+    "title": "The Wonderful Wizard of Oz",
+    "author": "L. Frank Baum"
+  },
+  {
+    "title": "Paradise Lost",
+    "author": "John Milton"
+  },
+  {
+    "title": "Macbeth",
+    "author": "William Shakespeare"
+  },
+  {
+    "title": "Gulliver’s Travels",
+    "author": "Jonathan Swift"
+  },
+  {
+    "title": "With Edged Tools",
+    "author": "Henry Seton Merriman"
+  },
+  {
+    "title": "The Iliad",
+    "author": "Homer"
+  },
+  {
+    "title": "The Prophet",
+    "author": "Kahlil Gibran"
+  },
+  {
+    "title": "The Divine Comedy",
+    "author": "Dante Alighieri"
+  },
+  {
+    "title": "Essays",
+    "author": "Ralph Waldo Emerson"
+  },
+  {
+    "title": "The Secret Garden",
+    "author": "Frances Hodgson Burnett"
+  },
+  {
+    "title": "The Wealth of Nations",
+    "author": "Adam Smith"
+  },
+  {
+    "title": "The Adventures of Huckleberry Finn",
+    "author": "Mark Twain"
+  },
+  {
+    "title": "The Sign of the Four",
+    "author": "Arthur Conan Doyle"
+  },
+  {
+    "title": "Mrs. Dalloway",
+    "author": "Virginia Woolf"
+  },
+  {
+    "title": "The Autobiography of Benjamin Franklin",
+    "author": "Benjamin Franklin"
+  },
+  {
+    "title": "The Consolation of Philosophy",
+    "author": "Boethius"
+  },
+  {
+    "title": "The Wind in the Willows",
+    "author": "Kenneth Grahame"
+  },
+  {
+    "title": "The Idiot",
+    "author": "Fyodor Dostoevsky"
+  },
+  {
+    "title": "Les Misérables",
+    "author": "Victor Hugo"
+  },
+  {
+    "title": "The Memoirs of Sherlock Holmes",
+    "author": "Arthur Conan Doyle"
+  },
+  {
+    "title": "Orlando",
+    "author": "Virginia Woolf"
+  },
+  {
+    "title": "The Adventures of Tom Sawyer",
+    "author": "Mark Twain"
+  },
+  {
+    "title": "The Mysterious Affair at Styles",
+    "author": "Agatha Christie"
+  },
+  {
+    "title": "The Casebook of Sherlock Holmes",
+    "author": "Arthur Conan Doyle"
+  },
+  {
+    "title": "At the Mountains of Madness",
+    "author": "H. P. Lovecraft"
+  },
+  {
+    "title": "A Farewell to Arms",
+    "author": "Ernest Hemingway"
+  },
+  {
+    "title": "Around the World in Eighty Days",
+    "author": "Jules Verne"
+  },
+  {
+    "title": "A Fighting Man of Mars",
+    "author": "Edgar Rice Burroughs"
+  },
+  {
+    "title": "Tusculan Disputations",
+    "author": "Cicero"
+  },
+  {
+    "title": "Beyond Good and Evil",
+    "author": "Friedrich Nietzsche"
+  },
+  {
+    "title": "Three Men in a Boat",
+    "author": "Jerome K. Jerome"
+  },
+  {
+    "title": "The Castle",
+    "author": "Franz Kafka"
+  },
+  {
+    "title": "The Sun Also Rises",
+    "author": "Ernest Hemingway"
+  },
+  {
+    "title": "The Invisible Man",
+    "author": "H. G. Wells"
+  },
+  {
+    "title": "The Return of Sherlock Holmes",
+    "author": "Arthur Conan Doyle"
+  },
+  {
+    "title": "Winnie-the-Pooh",
+    "author": "A. A. Milne"
+  },
+  {
+    "title": "Short Fiction",
+    "author": "H. P. Lovecraft"
+  },
+  {
+    "title": "An Enquiry Concerning Human Understanding",
+    "author": "David Hume"
+  },
+  {
+    "title": "Oberland",
+    "author": "Dorothy M. Richardson"
+  },
+  {
+    "title": "As I Lay Dying",
+    "author": "William Faulkner"
+  },
+  {
+    "title": "On Liberty",
+    "author": "John Stuart Mill"
+  },
+  {
+    "title": "The Communist Manifesto",
+    "author": "Karl Marx"
+  },
+  {
+    "title": "The Maltese Falcon",
+    "author": "Dashiell Hammett"
+  },
+  {
+    "title": "Short Science Fiction",
+    "author": "Isaac Asimov"
+  },
+  {
+    "title": "The Turn of the Screw",
+    "author": "Henry James"
+  },
+  {
+    "title": "Journey to the Center of the Earth",
+    "author": "Jules Verne"
+  },
+  {
+    "title": "Demons",
+    "author": "Fyodor Dostoevsky"
+  },
+  {
+    "title": "The Importance of Being Earnest",
+    "author": "Oscar Wilde"
+  },
+  {
+    "title": "Northanger Abbey",
+    "author": "Jane Austen"
+  },
+  {
+    "title": "Oliver Twist",
+    "author": "Charles Dickens"
+  },
+  {
+    "title": "The History of the Decline and Fall of the Roman Empire",
+    "author": "Edward Gibbon"
+  },
+  {
+    "title": "The Three Musketeers",
+    "author": "Alexandre Dumas"
+  },
+  {
+    "title": "David Copperfield",
+    "author": "Charles Dickens"
+  },
+  {
+    "title": "Siddhartha",
+    "author": "Hermann Hesse"
+  },
+  {
+    "title": "Romeo and Juliet",
+    "author": "William Shakespeare"
+  },
+  {
+    "title": "Nicomachean Ethics",
+    "author": "Aristotle"
+  },
+  {
+    "title": "The Sound and the Fury",
+    "author": "William Faulkner"
+  },
+  {
+    "title": "Through the Looking-Glass",
+    "author": "Lewis Carroll"
+  },
+  {
+    "title": "The Scarlet Letter",
+    "author": "Nathaniel Hawthorne"
+  },
+  {
+    "title": "The Murder at the Vicarage",
+    "author": "Agatha Christie"
+  },
+  {
+    "title": "Flatland",
+    "author": "Edwin A. Abbott"
+  },
+  {
+    "title": "Pragmatism",
+    "author": "William James"
+  },
+  {
+    "title": "The Canterbury Tales",
+    "author": "Geoffrey Chaucer"
+  },
+  {
+    "title": "Thus Spake Zarathustra",
+    "author": "Friedrich Nietzsche"
+  },
+  {
+    "title": "Barlasch of the Guard",
+    "author": "Henry Seton Merriman"
+  },
+  {
+    "title": "Reflections on the Revolution in France",
+    "author": "Edmund Burke"
+  },
+  {
+    "title": "Mansfield Park",
+    "author": "Jane Austen"
+  },
+  {
+    "title": "Bleak House",
+    "author": "Charles Dickens"
+  },
+  {
+    "title": "Peter and Wendy",
+    "author": "J. M. Barrie"
+  },
+  {
+    "title": "The Valley of Fear",
+    "author": "Arthur Conan Doyle"
+  },
+  {
+    "title": "The Woman in White",
+    "author": "Wilkie Collins"
+  },
+  {
+    "title": "A Room With a View",
+    "author": "E. M. Forster"
+  },
+  {
+    "title": "The Autobiography of a Super-Tramp",
+    "author": "W. H. Davies"
+  },
+  {
+    "title": "The Life and Adventures of Robinson Crusoe",
+    "author": "Daniel Defoe"
+  },
+  {
+    "title": "The Magic Mountain",
+    "author": "Thomas Mann"
+  },
+  {
+    "title": "Dubliners",
+    "author": "James Joyce"
+  },
+  {
+    "title": "The Age of Innocence",
+    "author": "Edith Wharton"
+  },
+  {
+    "title": "The Secret Adversary",
+    "author": "Agatha Christie"
+  },
+  {
+    "title": "Short Fiction",
+    "author": "Leo Tolstoy"
+  },
+  {
+    "title": "Leviathan",
+    "author": "Thomas Hobbes"
+  },
+  {
+    "title": "A Treatise of Human Nature",
+    "author": "David Hume"
+  },
+  {
+    "title": "The Jungle Book",
+    "author": "Rudyard Kipling"
+  },
+  {
+    "title": "The Problems of Philosophy",
+    "author": "Bertrand Russell"
+  },
+  {
+    "title": "His Last Bow",
+    "author": "Arthur Conan Doyle"
+  },
+  {
+    "title": "The Mystery of the Blue Train",
+    "author": "Agatha Christie"
+  },
+  {
+    "title": "A Midsummer Night’s Dream",
+    "author": "William Shakespeare"
+  },
+  {
+    "title": "Partners in Crime",
+    "author": "Agatha Christie"
+  },
+  {
+    "title": "The Lost World",
+    "author": "Arthur Conan Doyle"
+  },
+  {
+    "title": "Leaves of Grass",
+    "author": "Walt Whitman"
+  },
+  {
+    "title": "The Tower Treasure",
+    "author": "Franklin W. Dixon"
+  },
+  {
+    "title": "The Secret of the Old Clock",
+    "author": "Carolyn Keene"
+  },
+  {
+    "title": "Short Fiction",
+    "author": "Thomas Mann"
+  },
+  {
+    "title": "Short Fiction",
+    "author": "Ernest Hemingway"
+  },
+  {
+    "title": "Analects",
+    "author": "Confucius"
+  },
+  {
+    "title": "Short Fiction",
+    "author": "O. Henry"
+  },
+  {
+    "title": "Tess of the d’Urbervilles",
+    "author": "Thomas Hardy"
+  },
+  {
+    "title": "The Island of Doctor Moreau",
+    "author": "H. G. Wells"
+  },
+  {
+    "title": "Conan Stories",
+    "author": "Robert E. Howard"
+  },
+  {
+    "title": "Othello",
+    "author": "William Shakespeare"
+  },
+  {
+    "title": "Poetry",
+    "author": "Edgar Allan Poe"
+  },
+  {
+    "title": "The Mummy!",
+    "author": "Jane C. Loudon"
+  },
+  {
+    "title": "The Mystery of Edwin Drood",
+    "author": "Charles Dickens"
+  },
+  {
+    "title": "The Phantom of the Opera",
+    "author": "Gaston Leroux"
+  },
+  {
+    "title": "Philosophical Works",
+    "author": "René Descartes"
+  },
+  {
+    "title": "The Thirty-Nine Steps",
+    "author": "John Buchan"
+  },
+  {
+    "title": "A Princess of Mars",
+    "author": "Edgar Rice Burroughs"
+  },
+  {
+    "title": "The Protestant Ethic and the Spirit of Capitalism",
+    "author": "Max Weber"
+  },
+  {
+    "title": "Poirot Investigates",
+    "author": "Agatha Christie"
+  },
+  {
+    "title": "The City of God",
+    "author": "Augustine of Hippo"
+  },
+  {
+    "title": "The House of the Dead",
+    "author": "Fyodor Dostoevsky"
+  },
+  {
+    "title": "The Social Contract",
+    "author": "Jean-Jacques Rousseau"
+  },
+  {
+    "title": "The Place Called Dagon",
+    "author": "Herbert Gorman"
+  },
+  {
+    "title": "White Fang",
+    "author": "Jack London"
+  },
+  {
+    "title": "Short Fiction",
+    "author": "Philip K. Dick"
+  },
+  {
+    "title": "His Royal Nibs",
+    "author": "Winnifred Eaton Reeve"
+  },
+  {
+    "title": "All Quiet on the Western Front",
+    "author": "Erich Maria Remarque"
+  },
+  {
+    "title": "The Wheels of Chance",
+    "author": "H. G. Wells"
+  },
+  {
+    "title": "The Portrait of a Lady",
+    "author": "Henry James"
+  },
+  {
+    "title": "King Lear",
+    "author": "William Shakespeare"
+  },
+  {
+    "title": "Sentimental Education",
+    "author": "Gustave Flaubert"
   }
 ]

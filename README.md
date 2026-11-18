@@ -52,6 +52,8 @@ This runs the Rails server and the Tailwind watcher together, so CSS changes reb
 
 There's no seed data, so you'll start with an empty library. Free EPUBs to try are at [Project Gutenberg](https://www.gutenberg.org).
 
+For design work there's a development-only sample library: `bin/rails design:seed` gives `reader@example.com` (password `design-lab-1234`) 192 public-domain titles from Standard Ebooks in a mix of unread, part-read and read. Each run replaces that user's books. Covers are used when they're in `tmp/design-lab/covers`; without them every book shows the placeholder. The component sheet is at http://localhost:3000/design-lab/components.
+
 ## Running the tests
 
 ```bash
