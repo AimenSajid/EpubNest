@@ -23,6 +23,11 @@ Rails.application.routes.draw do
 
   root "books#index"
 
+  # Design comparison pages, never linked from the app (see the explore-variants skill).
+  if Rails.env.development?
+    get "design-lab/components", to: "design_lab#components", as: :design_lab_components
+  end
+
   # Any other URL goes back home with a message. Must stay last. /rails/* is left
   # alone because Rails' built-in routes (health check, dev info pages) live there.
   match "*path", to: "errors#not_found", via: :all, constraints: ->(req) { !req.path.start_with?("/rails/") }

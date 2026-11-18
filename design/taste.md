@@ -23,7 +23,7 @@
 - Motion: subtle. Short fades (150–200 ms) on hover, focus and opening menus; no page-turn or entrance animations; nothing moves under `prefers-reduced-motion`
 
 ## Products whose look I like
-- [picked in Phase 3, step 1]
+- Apple Books, Libby, Oku, iA Writer, Are.na (notes in `design/references/notes.md`)
 
 ## Decisions
 - Dark mode: yes, following the OS

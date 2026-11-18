@@ -1,0 +1,122 @@
+[
+  {
+    "title": "Frankenstein",
+    "author": "Mary Shelley",
+    "cover": "/images/covers/mary-shelley_frankenstein/a2a4d948cd6d7eaa6bd1ce223fe17e4380689b5a/cover@2x.jpg"
+  },
+  {
+    "title": "Pride and Prejudice",
+    "author": "Jane Austen",
+    "cover": "/images/covers/jane-austen_pride-and-prejudice/495dd49502f1fd5609a27a16f5af2f0a387accb4/cover@2x.jpg"
+  },
+  {
+    "title": "Dracula",
+    "author": "Bram Stoker",
+    "cover": "/images/covers/bram-stoker_dracula/a02c17aca72aec342c861065c62cd25559a6d960/cover@2x.jpg"
+  },
+  {
+    "title": "Meditations",
+    "author": "Marcus Aurelius",
+    "cover": "/images/covers/marcus-aurelius_meditations_george-long/463d624aab8bb716f04517f2a7e58ba99847d045/cover@2x.jpg"
+  },
+  {
+    "title": "Alice’s Adventures in Wonderland",
+    "author": "Lewis Carroll",
+    "cover": "/images/covers/lewis-carroll_alices-adventures-in-wonderland_john-tenniel/6646aa82efefe0c673971c9df73c778c6f87d383/cover@2x.jpg"
+  },
+  {
+    "title": "Short Fiction",
+    "author": "Joseph Conrad",
+    "cover": "/images/covers/joseph-conrad_short-fiction/531f9e65ba027ce80c8ecd413c611fd681de7ebc/cover@2x.jpg"
+  },
+  {
+    "title": "Moral Letters to Lucilius",
+    "author": "Seneca",
+    "cover": "/images/covers/seneca_moral-letters-to-lucilius_richard-m-gummere/fe38d1832736657dfcee9f4396214479ecaee971/cover@2x.jpg"
+  },
+  {
+    "title": "The Count of Monte Cristo",
+    "author": "Alexandre Dumas",
+    "cover": "/images/covers/alexandre-dumas_the-count-of-monte-cristo_chapman-and-hall/c819d1266b6f91c00f460389467ffdaa582d0ea6/cover@2x.jpg"
+  },
+  {
+    "title": "Suspense",
+    "author": "Henry Seton Merriman",
+    "cover": "/images/covers/henry-seton-merriman_suspense/fb5a98953c6a9c43d1fd76515981a43b1ef3aae3/cover@2x.jpg"
+  },
+  {
+    "title": "Moby Dick",
+    "author": "Herman Melville",
+    "cover": "/images/covers/herman-melville_moby-dick/d30d8f15cb2f832ae68dbbc08e6b2a154aa6d109/cover@2x.jpg"
+  },
+  {
+    "title": "The Adventures of Sherlock Holmes",
+    "author": "Arthur Conan Doyle",
+    "cover": "/images/covers/arthur-conan-doyle_the-adventures-of-sherlock-holmes/a8e833d443c0db97e1e05312725bbf2a406f0df8/cover@2x.jpg"
+  },
+  {
+    "title": "The Picture of Dorian Gray",
+    "author": "Oscar Wilde",
+    "cover": "/images/covers/oscar-wilde_the-picture-of-dorian-gray/dd3646f331ad1bb43a4085a8a343cd57fd114d9b/cover@2x.jpg"
+  },
+  {
+    "title": "Jane Eyre",
+    "author": "Charlotte Brontë",
+    "cover": "/images/covers/charlotte-bronte_jane-eyre/315cd8030f893603f1cd1c5df3d11e000bfc3c8f/cover@2x.jpg"
+  },
+  {
+    "title": "Crime and Punishment",
+    "author": "Fyodor Dostoevsky",
+    "cover": "/images/covers/fyodor-dostoevsky_crime-and-punishment_constance-garnett/79f3212ab29250fa73d7e66149549c9d736466df/cover@2x.jpg"
+  },
+  {
+    "title": "The Time Machine",
+    "author": "H. G. Wells",
+    "cover": "/images/covers/h-g-wells_the-time-machine/974914346ad9e79cf998605783ecd534716ce12c/cover@2x.jpg"
+  },
+  {
+    "title": "The Great Gatsby",
+    "author": "F. Scott Fitzgerald",
+    "cover": "/images/covers/f-scott-fitzgerald_the-great-gatsby/399c03297cdb569cde0a0e487576c5fc3ca96ed3/cover@2x.jpg"
+  },
+  {
+    "title": "Short Fiction",
+    "author": "John Buchan",
+    "cover": "/images/covers/john-buchan_short-fiction/626a4939edc2bae200fea1c7985cc22c99dcb15e/cover@2x.jpg"
+  },
+  {
+    "title": "The Prisoner in the Opal",
+    "author": "A. E. W. Mason",
+    "cover": "/images/covers/a-e-w-mason_the-prisoner-in-the-opal/9c0feebabd1a815225806a7a94cbac55bd1b4023/cover@2x.jpg"
+  },
+  {
+    "title": "The Vultures",
+    "author": "Henry Seton Merriman",
+    "cover": "/images/covers/henry-seton-merriman_the-vultures/da18a91366127b30c81543dfa1b37645b3479973/cover@2x.jpg"
+  },
+  {
+    "title": "The Emperor of Portugallia",
+    "author": "Selma Lagerlöf",
+    "cover": "/images/covers/selma-lagerlof_the-emperor-of-portugallia_velma-swanston-howard/66247d8e391e179d394d8771bad5a4c5e9f47efc/cover@2x.jpg"
+  },
+  {
+    "title": "The Extraordinary Adventures of Arsène Lupin, Gentleman-Burglar",
+    "author": "Maurice Leblanc",
+    "cover": "/images/covers/maurice-leblanc_the-extraordinary-adventures-of-arsene-lupin-gentleman-burglar_george-morehead/5e85efa7fea0506a0ac96563c73b9c6b47cb9242/cover@2x.jpg"
+  },
+  {
+    "title": "Ivanov",
+    "author": "Anton Chekhov",
+    "cover": "/images/covers/anton-chekhov_ivanov_constance-garnett/7b0e1d032ebf5effe82187941ecd535d26155af8/cover@2x.jpg"
+  },
+  {
+    "title": "Robur the Conqueror",
+    "author": "Jules Verne",
+    "cover": "/images/covers/jules-verne_robur-the-conqueror_sampson-low-marston-searle-rivington/a2fc9aed6ec5b5e60da2c791f6a5dc137c98ef97/cover@2x.jpg"
+  },
+  {
+    "title": "The Green Mummy",
+    "author": "Fergus Hume",
+    "cover": "/images/covers/fergus-hume_the-green-mummy/0a63b29f9eba17e3b3fb9fa429cc104328651f47/cover@2x.jpg"
+  }
+]

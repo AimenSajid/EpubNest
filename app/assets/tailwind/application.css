@@ -1,57 +1,107 @@
 @import "tailwindcss";
 
-/* Bookish palette: parchment paper, ink text, oxblood accent. Each color becomes
-   a utility (bg-paper, text-ink, border-rule, ...) and holds its light and dark value.
-   light-dark() picks one from the element's color-scheme: the OS setting by default,
-   or whatever a page sets (the reader's Light / Dark mode). Views never need dark: variants. */
+/* Self-hosted, so no reader's IP goes to Google. Latin subsets of the variable fonts. */
+@font-face { font-family: "Lora"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("lora.woff2") format("woff2"); }
+@font-face { font-family: "Lora"; font-style: italic; font-weight: 400 700; font-display: swap; src: url("lora-italic.woff2") format("woff2"); }
+@font-face { font-family: "Figtree"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("figtree.woff2") format("woff2"); }
+
+/* Lending desk: warm paper, plum accent. Every value here is a design token (see DESIGN.md).
+   Colors hold their light and dark value; light-dark() picks one from the element's color-scheme,
+   the OS setting by default or whatever a page forces. Views never need dark: variants. */
 @theme {
-  --color-paper: light-dark(#f6f0e1, #1b1612);
-  --color-page: light-dark(#fffcf4, #251e18);
-  --color-ink: light-dark(#2b2118, #ece3d0);
-  --color-muted: light-dark(#7a6a58, #a8977f);
-  --color-rule: light-dark(#d8ccb4, #43382d);
-  --color-accent: light-dark(#7b2d26, #d9896c);
-  --color-accent-deep: light-dark(#5e211c, #e9a68c);
-  --color-on-accent: light-dark(#fffcf4, #1b1612);
+  --color-paper: light-dark(#fbf7f1, #1c1713);
+  --color-page: light-dark(#fffdf9, #251f19);
+  --color-ink: light-dark(#2a2119, #efe6da);
+  --color-muted: light-dark(#6d5f52, #b0a190);
+  --color-rule: light-dark(#ece3d8, #3a3129);
+  --color-edge: light-dark(#958574, #807061);
+  --color-blank: light-dark(#f1e6d8, #2e261f);
+  --color-accent: light-dark(#5e066a, #ae82b4);
+  --color-accent-deep: light-dark(#4b0555, #bf9bc3);
+  --color-on-accent: light-dark(#ffffff, #1c1713);
+  --color-danger: light-dark(#a3261f, #f0897d);
+
+  --font-serif: "Lora", Georgia, serif;
+  --font-sans: "Figtree", system-ui, sans-serif;
+
+  --radius-box: 12px;
+  --radius-inner: 8px;
+  --radius-cover: 6px;
+
+  --shadow-card: 0 1px 2px light-dark(rgb(60 30 0 / 0.06), rgb(0 0 0 / 0.3)), 0 6px 16px -10px light-dark(rgb(60 30 0 / 0.2), rgb(0 0 0 / 0.5));
+  --shadow-lift: 0 1px 2px light-dark(rgb(60 30 0 / 0.1), rgb(0 0 0 / 0.4));
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root {
   color-scheme: light dark;
 }
 
-/* Reusable pieces built from Tailwind utilities. Anything used only once is
-   written as utilities directly in the view. */
+@layer base {
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+  }
+
+  h1, h2, h3 {
+    @apply font-serif text-balance;
+  }
+
+  ::selection {
+    @apply bg-accent text-on-accent;
+  }
+
+  :focus-visible {
+    @apply rounded-xs outline-2 outline-offset-2 outline-accent;
+  }
+
+  input[type="checkbox"], input[type="radio"] {
+    @apply size-4 accent-accent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      transition-duration: 0s !important;
+    }
+  }
+}
+
+/* Reusable pieces built from the tokens. Anything used only once is written as utilities in the view. */
 @layer components {
   .btn {
-    @apply inline-block cursor-pointer rounded border border-rule bg-page px-4 py-2 font-medium text-ink no-underline hover:border-muted;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-box border border-edge bg-page px-4 py-2 font-semibold whitespace-nowrap text-ink no-underline transition-colors duration-150 ease-out hover:bg-paper disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-primary {
     @apply border-accent bg-accent text-on-accent hover:border-accent-deep hover:bg-accent-deep;
   }
 
+  .btn-quiet {
+    @apply border-transparent bg-transparent text-accent hover:bg-rule;
+  }
+
   .btn-danger {
-    @apply text-accent hover:border-accent;
+    @apply text-danger hover:border-danger;
   }
 
   .btn-small {
-    @apply px-2.5 py-1 text-sm;
+    @apply min-h-9 px-3 py-1 text-sm;
   }
 
   .label {
-    @apply mb-1 block font-semibold;
+    @apply mb-1.5 block text-sm font-semibold;
   }
 
   .input {
-    @apply w-full rounded border border-rule bg-page px-3 py-2 text-ink focus:outline-2 focus:outline-offset-1 focus:outline-accent;
+    @apply block w-full rounded-inner border border-edge bg-page px-3 py-2.5 text-ink transition-colors duration-150 placeholder:text-muted focus:border-accent aria-invalid:border-danger;
   }
 
   .card {
-    @apply rounded border border-rule bg-page px-5 py-4;
+    @apply rounded-box bg-page p-5 shadow-card;
   }
 
   .link {
-    @apply text-accent underline-offset-2 hover:text-accent-deep hover:underline;
+    @apply text-accent underline decoration-1 underline-offset-3 transition-colors duration-150 hover:text-accent-deep hover:decoration-2;
   }
 
   .meta {
@@ -59,19 +109,61 @@
   }
 
   .badge {
-    @apply rounded-full border border-rule px-2 py-0.5 text-xs tracking-wide text-muted uppercase;
+    @apply inline-block rounded-inner bg-rule px-2 py-0.5 text-xs font-semibold text-muted;
+  }
+
+  /* Segmented control: a track holding .tab links. */
+  .tabs {
+    @apply inline-flex gap-1 rounded-box bg-rule p-1;
   }
 
   .tab {
-    @apply border-b-2 border-transparent pb-1 text-muted hover:text-ink;
+    @apply rounded-inner px-4 py-1.5 text-sm font-semibold text-muted no-underline transition-colors duration-150 hover:text-ink;
   }
 
   .tab-active {
-    @apply border-accent text-ink;
+    @apply bg-page text-ink shadow-lift;
+  }
+
+  .nav-link {
+    @apply text-sm text-muted no-underline transition-colors duration-150 hover:text-ink;
+  }
+
+  .nav-link-active {
+    @apply text-ink;
   }
 
   .empty {
-    @apply rounded border border-dashed border-rule bg-page p-8 text-center text-muted;
+    @apply rounded-box bg-page px-6 py-12 text-center text-muted;
+  }
+
+  .flash {
+    @apply rounded-box bg-page px-4 py-3 shadow-card;
+  }
+
+  .flash-alert {
+    @apply bg-danger/10 text-danger shadow-none;
+  }
+
+  /* Book covers: the image, or a typeset placeholder when the EPUB has none. */
+  .cover {
+    @apply block aspect-[2/3] w-full rounded-cover object-cover;
+  }
+
+  .cover-blank {
+    @apply flex flex-col justify-between overflow-hidden bg-blank px-[10%] py-[12%];
+  }
+
+  .cover-blank-title {
+    @apply font-serif leading-tight font-medium wrap-anywhere;
+  }
+
+  .progress {
+    @apply h-1 overflow-hidden rounded-full bg-rule;
+  }
+
+  .progress-fill {
+    @apply block h-full bg-accent;
   }
 
   /* Rails wraps fields that failed validation in this div. */
@@ -80,6 +172,6 @@
   }
 
   .field_with_errors .input {
-    @apply border-accent;
+    @apply border-danger;
   }
 }

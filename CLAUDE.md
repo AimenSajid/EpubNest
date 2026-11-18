@@ -135,10 +135,11 @@ SQLite ignores `limit:`, which is why lengths are CHECK constraints.
 
 **For any UI work, follow `DESIGN.md` (the design source of truth) and `design/taste.md` (the bans and decisions), and Impeccable's rules.** Colors, fonts, sizes, spacing, radius and shadows come from tokens, never hardcoded values in views. Design-only pages (comparison pages, the component sheet) are development-only routes, never linked from the real UI.
 
-`app/assets/tailwind/application.css` defines a bookish palette as `@theme` color tokens: `paper`, `page`, `ink`, `muted`, `rule`, `accent`, `accent-deep` and `on-accent`.
-- **Dark mode:** each token is `light-dark(light, dark)`, and `:root` has `color-scheme: light dark`. So the OS setting picks the values, and any element can force one with its own `color-scheme` (the reader's Light / Dark). Views never use `dark:` variants.
-- **Component classes** (`@apply`): `btn`, `btn-primary`, `btn-danger`, `btn-small`, `label`, `input`, `card`, `link`, `meta`, `badge`, `tab`, `tab-active` and `empty`.
-- **Fonts:** the body uses `font-serif`.
+`app/assets/tailwind/application.css` holds the "Lending desk" tokens (warm paper, plum accent) as `@theme` values: colors `paper`, `page`, `ink`, `muted`, `rule`, `edge` (borders that must be seen), `blank` (missing cover), `accent`, `accent-deep`, `on-accent` and `danger` (destructive and errors only); radii `box` / `inner` / `cover`; shadows `card` / `lift`; `--ease-out`.
+- **Dark mode:** each color is `light-dark(light, dark)`, and `:root` has `color-scheme: light dark`. So the OS setting picks the values, and any element can force one with its own `color-scheme` (the reader's Light / Dark). Views never use `dark:` variants.
+- **Component classes** (`@apply`): `btn` (secondary), `btn-primary`, `btn-quiet`, `btn-danger`, `btn-small`, `label`, `input`, `card`, `link`, `meta`, `badge`, `tabs` / `tab` / `tab-active` (segmented control), `nav-link` / `nav-link-active`, `empty`, `flash` / `flash-alert`, `cover` / `cover-blank` / `cover-blank-title`, `progress` / `progress-fill`.
+- **Fonts:** Lora (headings, via `font-serif`) and Figtree (everything else, `font-sans`, the body default), self-hosted from `app/assets/fonts` so no request goes to Google.
+- **Component sheet:** `/design-lab/components` (development only, `DesignLabController`) shows every piece in light and dark. Its sample books are `design/samples/books.json`; covers come from `tmp/design-lab/covers` when present.
 - **Class names:** build them from literal strings, never interpolated fragments, so Tailwind's scanner finds them.
 
 ## Errors
