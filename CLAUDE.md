@@ -133,6 +133,8 @@ SQLite ignores `limit:`, which is why lengths are CHECK constraints.
 
 ## Styling
 
+**For any UI work, follow `DESIGN.md` (the design source of truth) and `design/taste.md` (the bans and decisions), and Impeccable's rules.** Colors, fonts, sizes, spacing, radius and shadows come from tokens, never hardcoded values in views. Design-only pages (comparison pages, the component sheet) are development-only routes, never linked from the real UI.
+
 `app/assets/tailwind/application.css` defines a bookish palette as `@theme` color tokens: `paper`, `page`, `ink`, `muted`, `rule`, `accent`, `accent-deep` and `on-accent`.
 - **Dark mode:** each token is `light-dark(light, dark)`, and `:root` has `color-scheme: light dark`. So the OS setting picks the values, and any element can force one with its own `color-scheme` (the reader's Light / Dark). Views never use `dark:` variants.
 - **Component classes** (`@apply`): `btn`, `btn-primary`, `btn-danger`, `btn-small`, `label`, `input`, `card`, `link`, `meta`, `badge`, `tab`, `tab-active` and `empty`.
