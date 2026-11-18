@@ -1,33 +1,33 @@
 <% content_for :title, "Sign up" %>
 
-<h1 class="mb-6 text-3xl font-bold">Sign up</h1>
+<h1 class="mb-8 text-4xl font-semibold">Sign up</h1>
 
-<%= form_with(model: @user, url: sign_up_path, class: "max-w-xl") do |form| %>
+<%= form_with(model: @user, url: sign_up_path, class: "grid max-w-md gap-5") do |form| %>
   <%= render "shared/errors", record: @user %>
 
-  <div class="mb-4">
+  <div>
     <%= form.label :name, class: "label" %>
     <%= form.text_field :name, required: true, maxlength: 50, class: "input" %>
   </div>
 
-  <div class="mb-4">
+  <div>
     <%= form.label :email, class: "label" %>
     <%= form.email_field :email, required: true, maxlength: 255, class: "input" %>
   </div>
 
-  <div class="mb-4">
+  <div>
     <%= form.label :password, class: "label" %>
     <%= form.password_field :password, required: true, autocomplete: "new-password", maxlength: 72, class: "input" %>
   </div>
 
-  <div class="mb-4">
+  <div>
     <%= form.label :password_confirmation, "Repeat password", class: "label" %>
     <%= form.password_field :password_confirmation, required: true, autocomplete: "new-password", maxlength: 72, class: "input" %>
   </div>
 
-  <div class="my-6">
+  <div class="pt-2">
     <%= form.submit "Sign up", class: "btn btn-primary" %>
   </div>
 <% end %>
 
-<p>Already have an account? <%= link_to "Sign in", new_session_path, class: "link" %></p>
+<p class="mt-8">Already have an account? <%= link_to "Sign in", new_session_path, class: "link" %></p>
