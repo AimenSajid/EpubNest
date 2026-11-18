@@ -11,13 +11,13 @@ Everything is private. You only ever see your own books, and nobody else can ope
 - The reader remembers where you stopped. Each book in your library shows how far through it you are, and finishing it marks it read
 - Click a book in your library to open it straight in the reader. Mark as read, Edit and Delete are right on its card
 - Filter your library by All, Unread or Read
-- Read a book in the browser, one page at a time, with Previous / Next buttons, the arrow keys, or the chapter menu
-- Bookmark pages inside a book, add a note to each, and jump back to them from the Bookmarks menu. They're listed in reading order with how far through the book each one is
-- Pick the reader's font (serif, sans or mono), text size (80–200%), page layout (turn pages, or scroll through each chapter) and mode (light, dark or follow the system). Your choices are saved to your account
+- Read a book in the browser, one page at a time, with Previous / Next buttons, the arrow keys, a swipe on a phone, or the chapter menu. The reader shows which chapter you're in and how far through the book you are
+- Bookmark pages inside a book, add a note to each, and jump back to them from the Bookmarks menu. They're listed in reading order with how far through the book each one is, and a removed one can be brought back with Undo
+- Pick the reader's font (serif, sans or mono), text size (80–200%), page layout (turn pages, or scroll through each chapter) and theme (light, sepia, dark or follow the system), which covers the whole reader page. Your choices are saved to your account
 - Change your password, which signs you out on every other browser
-- Delete your account, which also removes all of your books
+- Delete your account, which also removes all of your books. It asks for your password first
 
-Read books fade out a little and get a small "Read" badge, so you can see at a glance what's left.
+Read books fade out a little and get a small "Read" badge, so you can see at a glance what's left (the Read tab skips both, since every book there is read).
 
 That's deliberately all there is. No tags, no search, no shelves. I wanted something small that works well rather than something big that half works.
 

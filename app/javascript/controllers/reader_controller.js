@@ -11,11 +11,14 @@ const FONTS = {
 const SIZE_STEP = 10
 // The epub.js flow for each of User::READER_FLOWS. "scrolled-doc" scrolls one chapter; Prev / Next change chapter.
 const FLOWS = { paged: "paginated", scroll: "scrolled-doc" }
+// A broken file can leave epub.js waiting forever instead of failing, so after this long the reader says so.
+const SLOW_OPEN = 20000
+const SWIPE = 50
 
 // Shows an EPUB one page at a time. epub.js downloads the whole file once, then renders it
 // in a sandboxed iframe with the book's own scripts disabled.
 export default class extends Controller {
-  static targets = [ "frame", "viewer", "chapters", "size", "bookmarks", "bookmarkButton", "bookmarkTemplate", "status" ]
+  static targets = [ "viewer", "loading", "problem", "problemText", "chapters", "size", "bookmarks", "bookmarkButton", "bookmarkTemplate", "status" ]
   static values = { url: String, settingsUrl: String, progressUrl: String, bookmarksUrl: String, location: String, bookmarks: Array, font: String, size: Number, theme: String, flow: String, minSize: Number, maxSize: Number }
 
   async connect() {
@@ -23,19 +26,33 @@ export default class extends Controller {
     this.bookmarks = this.bookmarksValue
     this.showBookmarks()
 
+    // Still shown if the book opens late, in case it was only a large file on a slow connection.
+    const slow = setTimeout(() => this.showProblem("This book is taking a long time to open."), SLOW_OPEN)
     try {
-      await this.render(this.locationValue || undefined)
+      // Chapters first, so the first page already knows which chapter it's in.
       this.addChapters((await this.book.loaded.navigation).toc)
+      await this.render(this.locationValue || undefined)
     } catch {
-      this.viewerTarget.textContent = "This book couldn't be opened."
-      return
+      return this.showProblem("This book couldn't be opened. The file may be damaged.")
+    } finally {
+      clearTimeout(slow)
     }
+    this.loadingTarget.remove()
+    this.problemTarget.hidden = true
     this.locationsReady = this.loadLocations()
   }
 
   disconnect() {
     this.saveProgress(true)
     this.book?.destroy()
+    // Turbo keeps <html> between pages, so the next page must not inherit the reader's theme.
+    delete document.documentElement.dataset.theme
+  }
+
+  showProblem(message) {
+    this.loadingTarget.hidden = true
+    this.problemTextTarget.textContent = message
+    this.problemTarget.hidden = false
   }
 
   // Switching tab or closing the window may be the last chance to save where the reader was.
@@ -50,7 +67,11 @@ export default class extends Controller {
     this.rendition = this.book.renderTo(this.viewerTarget, { width: "100%", height: "100%", flow: FLOWS[this.flowValue], spread: "none" })
     // Keys pressed while the book has focus fire inside its iframe, so they never reach the window.
     this.rendition.on("keydown", event => this.turn(event))
+    this.rendition.on("touchstart", ({ changedTouches: [ touch ] }) => this.touch = touch && { x: touch.screenX, y: touch.screenY })
+    this.rendition.on("touchend", event => this.swipe(event))
     this.rendition.on("relocated", location => this.relocated(location))
+    // epub.js's iframes have no name, and the book is the one thing a screen reader must be able to find.
+    this.rendition.on("rendered", (section, view) => view.iframe?.setAttribute("title", document.title))
     this.styleBook()
     await this.rendition.display(place)
     // The first display measures the chapter before its styles settle, which in Scroll mode lands above
@@ -73,7 +94,8 @@ export default class extends Controller {
   }
 
   resize(step) {
-    const size = Math.min(this.maxSizeValue, Math.max(this.minSizeValue, this.sizeValue + step)) //Getting max between new size and min_size allowed so it doesn't go below min_size and then min with max_size so it doesn't go over max size
+    // Clamped to the sizes User allows.
+    const size = Math.min(this.maxSizeValue, Math.max(this.minSizeValue, this.sizeValue + step))
     if (size === this.sizeValue) return
 
     this.sizeValue = size
@@ -104,10 +126,10 @@ export default class extends Controller {
     if (this.place) requestAnimationFrame(() => this.rendition.display(this.place))
   }
 
-  // Books bring their own colors and fonts. Override them with the reader's: the book box's colors
-  // for its theme (the frame's data-theme picks them in application.css), on a transparent page, in the chosen font.
+  // Books bring their own colors and fonts. Override them with the reader's: the page's colors for its theme
+  // (data-theme on <html> picks them in application.css), on a transparent page, in the chosen font.
   styleBook() {
-    this.frameTarget.dataset.theme = this.themeValue
+    document.documentElement.dataset.theme = this.themeValue
     // An iframe whose color-scheme differs from its page's gets an opaque background, so match it. Sepia is light.
     const scheme = { light: "light", sepia: "light", dark: "dark" }[this.themeValue] ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
     this.rendition.themes.default({
@@ -138,13 +160,17 @@ export default class extends Controller {
       await this.book.locations.generate(1600)
       try { localStorage.setItem(key, this.book.locations.save()) } catch {}
     }
+    this.showPosition()
     this.saveProgress()
   }
 
   // Waits a second for the reader to settle, so paging or scrolling quickly sends one save, not dozens.
   relocated(location) {
     this.location = location
+    this.chapter = this.chapterAt(location.start.index, this.pageRange(location))
+    this.chaptersTarget.value = this.chapter?.value ?? ""
     this.markPage()
+    this.showPosition()
     clearTimeout(this.saveTimer)
     this.saveTimer = setTimeout(() => this.saveProgress(), 1000)
   }
@@ -187,15 +213,28 @@ export default class extends Controller {
     if (!location) return
     // Bookmarks are listed in reading order, which needs the page's percentage.
     await this.locationsReady
-    const response = await this.request("POST", this.bookmarksUrlValue, {
-      bookmark: { location: location.start.cfi, label: this.pageLabel(location), progress: this.progressAt(location) }
-    })
+    this.addBookmark({ location: location.start.cfi, label: this.pageLabel(location), progress: this.progressAt(location) })
+  }
+
+  async addBookmark(bookmark) {
+    const response = await this.request("POST", this.bookmarksUrlValue, { bookmark })
     const body = await response.json().catch(() => ({}))
     if (!response.ok) return this.say(body.error ?? "Bookmark couldn't be added. Please try again.")
 
     this.bookmarks = [ ...this.bookmarks, body ].sort((a, b) => a.progress - b.progress)
     this.showBookmarks()
     this.say("Bookmark added.")
+    return body
+  }
+
+  // Undo adds it back as a new bookmark (the server can't revive the old one), note included.
+  async restoreBookmark({ location, label, progress, note }) {
+    const bookmark = await this.addBookmark({ location, label, progress })
+    if (bookmark && note) {
+      await this.request("PATCH", this.bookmarkUrl(bookmark), { bookmark: { note } })
+      bookmark.note = note
+      this.showBookmarks()
+    }
   }
 
   removeBookmark(event) {
@@ -208,7 +247,7 @@ export default class extends Controller {
 
     this.bookmarks = this.bookmarks.filter(other => other !== bookmark)
     this.showBookmarks()
-    this.say("Bookmark removed.")
+    this.say("Bookmark removed.", () => this.restoreBookmark(bookmark))
   }
 
   goToBookmark(event) {
@@ -252,26 +291,37 @@ export default class extends Controller {
   }
 
   // The chapter's name and the page's first words, e.g. "Chapter 3: It was a dark and stormy…"
-  pageLabel({ start, end }) {
-    const from = this.rendition.getRange(start.cfi)
-    const to = this.rendition.getRange(end.cfi) ?? from
-    if (!from) return "Untitled page"
+  pageLabel(location) {
+    const page = this.pageRange(location)
+    if (!page) return "Untitled page"
 
+    const words = page.toString().replace(/\s+/g, " ").trim().slice(0, 60)
+    return [ this.chapterAt(location.start.index, page)?.text.trim(), words && `${words}…` ].filter(Boolean).join(": ").slice(0, 255) || "Untitled page"
+  }
+
+  // The page showing as a DOM range, or nothing when epub.js can't map it.
+  pageRange({ start, end }) {
+    const from = this.rendition.getRange(start.cfi)
+    if (!from) return
+
+    const to = this.rendition.getRange(end.cfi) ?? from
     const page = from.startContainer.ownerDocument.createRange()
     page.setStart(from.startContainer, from.startOffset)
     page.setEnd(to.endContainer, to.endOffset)
-    const words = page.toString().replace(/\s+/g, " ").trim().slice(0, 60)
-    return [ this.chapterAt(start.index, page), words && `${words}…` ].filter(Boolean).join(": ").slice(0, 255) || "Untitled page"
+    return page
   }
 
-  // The last contents entry that starts before the page ends, since one file can hold several chapters.
+  // The Chapters option for the last chapter that starts before the page ends. One file can hold several
+  // chapters, and one chapter can run over several files.
   chapterAt(index, page) {
     return [ ...this.chaptersTarget.options ].findLast(({ value }) => {
-      if (!value || this.book.spine.get(value)?.index !== index) return false
+      const at = value && this.book.spine.get(value)?.index
+      if (at === undefined || at === "" || at > index) return false
+      if (at < index || !page) return true
 
       const heading = page.startContainer.ownerDocument.getElementById(value.split("#")[1])
       return !heading || page.comparePoint(heading, 0) <= 0
-    })?.text.trim()
+    })
   }
 
   bookmarkFor(event) {
@@ -282,11 +332,29 @@ export default class extends Controller {
     return `${this.bookmarksUrlValue}/${bookmark.id}`
   }
 
-  // Shows a short message under the book, gone after a few seconds.
-  say(message) {
-    this.statusTarget.textContent = message
+  // Shows a short message under the book, with an Undo button when one is given, then goes back to the position.
+  say(message, undo) {
+    const button = undo && Object.assign(document.createElement("button"), {
+      type: "button", textContent: "Undo", className: "link ml-2 cursor-pointer font-semibold",
+      onclick: () => { this.clearMessage(); undo() }
+    })
+    this.statusTarget.replaceChildren(...[ message, button ].filter(Boolean))
     clearTimeout(this.statusTimer)
-    this.statusTimer = setTimeout(() => this.statusTarget.textContent = "", 3000)
+    this.statusTimer = setTimeout(() => this.clearMessage(), undo ? 8000 : 5000)
+  }
+
+  clearMessage() {
+    clearTimeout(this.statusTimer)
+    this.statusTimer = null
+    this.showPosition()
+  }
+
+  // Where the reader is, e.g. "Chapter III · 34%", unless a message is showing. The % waits for the location index.
+  showPosition() {
+    if (this.statusTimer || !this.location) return
+
+    const progress = this.progressAt(this.location)
+    this.statusTarget.textContent = [ this.chapter?.text.trim(), progress !== undefined && `${progress}%` ].filter(Boolean).join(" · ")
   }
 
   prev() {
@@ -305,13 +373,21 @@ export default class extends Controller {
     if (event.key === "ArrowRight") this.next()
   }
 
-  // Goes back to the "Chapters" prompt afterwards, since the reader may page on past that chapter.
+  // A sideways swipe turns the page in Paged mode; in Scroll mode the finger scrolls.
+  swipe({ changedTouches: [ touch ] }) {
+    if (this.flowValue !== "paged" || !this.touch || !touch) return
+
+    const across = touch.screenX - this.touch.x
+    if (Math.abs(across) < SWIPE || Math.abs(across) < Math.abs(touch.screenY - this.touch.y)) return
+    across < 0 ? this.next() : this.prev()
+  }
+
+  // The select then follows the reader from chapter to chapter (see relocated).
   jump() {
     if (!this.chaptersTarget.value) return
 
     this.place = null
     this.rendition.display(this.chaptersTarget.value)
-    this.chaptersTarget.value = ""
   }
 
   addChapters(toc) {

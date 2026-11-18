@@ -1,9 +1,13 @@
 <%# The title's ::after layer stretches over the whole card, so clicking anywhere opens the reader.
-    The Options button sits on the cover above that layer (relative z-10), and its menu opens over the cover. %>
-<article id="<%= dom_id book %>" class="relative">
-  <%= render "books/cover", book: %>
-  <details class="absolute top-1.5 right-1.5 left-1.5 flex flex-col items-end" data-controller="menu" data-action="click@document->menu#close keydown.esc->menu#close">
-    <summary class="relative z-10 grid size-8 cursor-pointer list-none place-items-center rounded-inner bg-page text-ink shadow-lift transition-colors duration-150 hover:bg-rule [&::-webkit-details-marker]:hidden" aria-label="Options for <%= book.title %>">
+    The Options button sits on the cover above that layer (relative z-10), and its menu opens over the cover. With a mouse
+    it shows on hover or focus, so a shelf of buttons doesn't cover the art; under a finger it stays, with a 44px hit area.
+    The Read tab already says these books are read, so it skips the dimming and badge. %>
+<% marked = book.read? && params[:filter] != "read" %>
+<article id="<%= dom_id book %>" class="group relative">
+  <%= render "books/cover", book:, dim: marked %>
+  <details class="absolute top-1.5 right-1.5 left-1.5 flex flex-col items-end transition-opacity duration-150 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-within:opacity-100 pointer-fine:open:opacity-100"
+           data-controller="menu" data-action="click@document->menu#close keydown.esc->menu#close">
+    <summary class="relative z-10 grid size-8 cursor-pointer list-none place-items-center rounded-inner bg-page text-ink shadow-lift transition-colors duration-150 after:absolute after:-inset-1.5 hover:bg-rule [&::-webkit-details-marker]:hidden" aria-label="Options for <%= book.title %>">
       <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="currentColor"><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="16" cy="10" r="1.6"/></svg>
     </summary>
     <div class="card relative z-20 mt-1 grid w-full gap-1 p-1.5">
@@ -12,16 +16,15 @@
             class: "menu-item" %>
       <%= link_to "Edit", edit_book_path(book), class: "menu-item" %>
       <%= button_to "Delete", book, method: :delete, class: "menu-item text-danger",
-            form: { data: { turbo_confirm: "Remove this book from your library?" } } %>
+            form: { data: { turbo_confirm: "Delete this book, with its bookmarks and notes?" } } %>
     </div>
   </details>
-  <div class="progress mt-2" role="progressbar" aria-label="Progress" aria-valuenow="<%= book.progress %>" aria-valuemin="0" aria-valuemax="100">
-    <span class="progress-fill" style="width: <%= book.progress %>%"></span>
-  </div>
+  <div class="progress mt-2" aria-hidden="true"><span class="progress-fill" style="width: <%= book.progress %>%"></span></div>
   <h3 class="mt-2 line-clamp-2 font-sans text-sm leading-snug font-semibold">
     <%= link_to book.title, read_book_path(book), class: "after:absolute after:inset-0 hover:underline" %>
   </h3>
   <p class="meta line-clamp-1"><%= book.byline %></p>
+  <% if duplicates.include?(book.title) %><p class="meta line-clamp-1"><%= added_on(book) %></p><% end %>
   <p class="sr-only"><%= book.location ? "#{book.progress}% read" : "Not started" %></p>
-  <% if book.read? %><span class="badge mt-1">Read</span><% end %>
+  <% if marked %><span class="badge mt-1">Read</span><% end %>
 </article>

@@ -1,6 +1,8 @@
 <% content_for :title, "My library" %>
 <%# The three books opened most recently and not finished; only on the All tab, so a filter shows just its books. %>
 <% reading = params[:filter].blank? ? @books.select { it.location && !it.read? }.max_by(3, &:updated_at) : [] %>
+<%# Two editions of one book look the same, so those get the date they were added. %>
+<% duplicates = @books.map(&:title).tally.select { |_, count| count > 1 }.keys %>
 
 <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
   <h1 class="text-4xl font-semibold">My library <span class="meta ml-1 font-sans font-normal"><%= pluralize(@books.size, "book") %></span></h1>
@@ -24,10 +26,9 @@
           <div class="flex min-w-0 flex-1 flex-col gap-1">
             <p class="line-clamp-2 font-semibold"><%= book.title %></p>
             <p class="meta line-clamp-1"><%= book.byline %></p>
-            <div class="progress mt-auto" role="progressbar" aria-label="Progress" aria-valuenow="<%= book.progress %>" aria-valuemin="0" aria-valuemax="100">
-              <span class="progress-fill" style="width: <%= book.progress %>%"></span>
-            </div>
-            <p class="meta tabular-nums"><%= book.progress %>% read</p>
+            <% if duplicates.include?(book.title) %><p class="meta line-clamp-1"><%= added_on(book) %></p><% end %>
+            <div class="progress mt-auto" aria-hidden="true"><span class="progress-fill" style="width: <%= book.progress %>%"></span></div>
+            <p class="meta tabular-nums"><%= book.progress.zero? ? "Just started" : "#{book.progress}% read" %></p>
             <%= link_to read_book_path(book), class: "link mt-1 w-fit font-semibold no-underline after:absolute after:inset-0 hover:underline" do %>
               Continue<span class="sr-only"> <%= book.title %></span>
             <% end %>
@@ -41,10 +42,13 @@
 
 <% if @books.any? %>
   <div class="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-[repeat(auto-fill,minmax(132px,1fr))] sm:gap-x-5 sm:gap-y-8">
-    <%= render @books %>
+    <%= render @books, duplicates: %>
   </div>
 <% elsif params[:filter].present? %>
-  <p class="empty">No books here.</p>
+  <div class="empty">
+    <p class="mb-4"><%= params[:filter] == "read" ? "No read books yet." : "No unread books." %></p>
+    <%= link_to "See all books", books_path, class: "link" %>
+  </div>
 <% else %>
   <div class="empty">
     <p class="mb-4">No books yet.</p>

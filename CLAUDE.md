@@ -64,7 +64,7 @@ SQLite ignores `limit:`, which is why lengths are CHECK constraints.
 
 ## Web layer
 
-- **Everything is private.** A user only ever sees their own books. Signed-out visitors to `/` get `books/welcome` (Sign in / Sign up buttons) instead of a redirect; every other page except sign-in and sign-up requires sign-in.
+- **Everything is private.** A user only ever sees their own books. Signed-out visitors to `/` get `books/welcome` ("New here? Sign up to start your library.", with Sign up as the primary button and Sign in beside it) instead of a redirect; every other page except sign-in and sign-up requires sign-in.
 - `root` is `books#index`, titled "My library": `Current.user.books.with_attached_cover.recent.filtered(params[:filter])` with All / Unread / Read tabs.
 - `BooksController` (HTML only) has index/new/create/edit/update/destroy plus `file`, `cover`, `read`, `toggle_read` and `progress`. There is no show page: a card opens the reader, and create, update and destroy all redirect to the library.
   - Create takes only the EPUB (`expect_form(:book, [ :epub ])`); edit changes only title and author.
@@ -82,26 +82,28 @@ SQLite ignores `limit:`, which is why lengths are CHECK constraints.
   - It has its own rate limit (10 per 3 minutes, `name: "password"`), since it checks the current password.
 - `ApplicationHelper#filter_tab` builds the library's All / Unread / Read tabs with `url_for(filter:)`.
 - Routes: `resource :session, only: %i[ new create destroy ]` plus `password`; `resources :books, except: :show` plus `file`, `cover`, `read`, `patch :toggle_read` and `patch :progress` member routes and nested `bookmarks`; `resource :user, only: %i[ show update destroy ]` (singular, `/user`); sign-up at `GET/POST /sign_up` (`RegistrationsController`).
-- `/user` is the signed-in user's Account page (name, email, Delete account). `PATCH /user.json` saves the reader settings (only those four are permitted) and answers 204, or 422 with the errors; the reader calls it with the CSRF token. `UsersController` uses `@user = Current.user`, and the URL has no id, so nobody can reach another user's account.
+- `/user` is the signed-in user's Account page (name, email, Change password, and a separate Delete account section that names what's lost). `DELETE /user` needs the current password (`expect_form(:user, [ :password_challenge ])`, checked with `authenticate`); a wrong one re-renders the page with 422 and "Current password is invalid". It has its own rate limit (10 per 3 minutes, `name: "delete_account"`). `PATCH /user.json` saves the reader settings (only those four are permitted) and answers 204, or 422 with the errors; the reader calls it with the CSRF token. `UsersController` uses `@user = Current.user`, and the URL has no id, so nobody can reach another user's account.
 - Ownership is enforced by scoping: `set_book` is `Current.user.books.find(id)`. Someone else's record raises `RecordNotFound` and is handled like a missing one, so the app doesn't reveal it exists.
   - There is no separate owner guard and no `current_user?` helper.
   - Params never include `user_id`; new records are built with `Current.user.books.build`.
 - `toggle_read` sets `read` to the `read` param the button sends (`!book.read?`) rather than flipping it, so a second click from a stale tab can't undo the first. It then `redirect_back_or_to` the page the button was on with "Marked as read." / "Marked as unread.".
 - Saves and deletes use the non-bang methods with if/else. Bang methods appear only inside transactions, where a rollback needs them:
   - sign-up creates the user and its session together;
-  - account deletion destroys the user (and its books) and the session together, with `terminate_session!` last because a rollback can't restore the cookie. It then redirects to sign-in.
+  - account deletion (after the password check) destroys the user (and its books) and the session together, with `terminate_session!` last because a rollback can't restore the cookie. It then redirects to sign-in.
 - JSON is only for the reader's own saves (progress, settings, bookmarks). Signed out, `request_authentication` answers 401 to JSON. Auth is the session cookie, so writes need the CSRF token (`X-CSRF-Token` from the meta tag). There are no API tokens and no Jbuilder.
 - Views:
   - `books/read` is the reader: a `reader` Stimulus controller (`app/javascript/controllers/reader_controller.js`) with Previous / Next buttons, ← / → keys and a Chapters menu.
-    - epub.js downloads the whole EPUB once from `file_book_path` (`openAs: "epub"`, since that URL has no `.epub` extension) and renders it one page at a time in a sandboxed iframe, with the book's scripts disabled.
-    - The toolbar is one quiet row: Library, Chapters, Bookmark this page (an icon with `aria-pressed`), the Bookmarks menu, and **Aa**, a menu holding Font, Size (smaller / % / larger), Layout (Paged / Scroll) and Theme (System / Light / Sepia / Dark). Both menus are `<details>` closed on an outside click or Escape by `menu_controller.js`. Each change applies at once and is saved with `PATCH /user.json`.
-      - The page renders with the saved values: Stimulus values, and `data-theme` on the book's card (the `frame` target).
+    - epub.js downloads the whole EPUB once from `file_book_path` (`openAs: "epub"`, since that URL has no `.epub` extension) and renders it one page at a time in a sandboxed iframe, with the book's scripts disabled. Each iframe gets the page's title (the book's) as its `title` on `rendered`, so screen readers can name it.
+    - The page has no site header (it sets `content_for :reader_theme`, which the layout checks), so the book fills the screen: on a phone straight on the page, edge to edge; from `sm` up in a card.
+    - While epub.js opens the book, its place says "Opening *Title*…". A rejection shows "This book couldn't be opened. The file may be damaged.", and 20 s without opening (`SLOW_OPEN`; a broken file can leave epub.js waiting forever) shows "This book is taking a long time to open.", both with Try again / Back to library. A late open still hides it.
+    - The toolbar is one quiet row: Library, Chapters (which follows the page: `relocated` selects the last chapter starting before the page ends), Bookmark this page (an icon with `aria-pressed`), the Bookmarks menu, and **Aa** ("Reading settings"), a menu holding Font, Size (smaller / % / larger), Layout (Paged / Scroll) and Theme (System / Light / Sepia / Dark). Both menus are `<details>` closed on an outside click or Escape by `menu_controller.js`. Each change applies at once and is saved with `PATCH /user.json`.
+      - The page renders with the saved values: Stimulus values, and `data-theme` on `<html>` (from `content_for :reader_theme`). Turbo keeps `<html>` between pages, so `disconnect` removes it.
       - A failed save is ignored, because the setting has already applied.
     - Paged / Scroll map to epub.js's `paginated` and `scrolled-doc` flows (`FLOWS`).
       - Scroll mode scrolls one chapter; Prev / Next and ← / → move between chapters.
       - Changing the flow rebuilds the rendition with `render(place)` at the current CFI, reusing the downloaded book, because epub.js's `rendition.flow()` doesn't switch an open rendition cleanly.
       - The viewer hides `.epub-container`'s horizontal overflow with an important arbitrary variant: epub.js sets overflow inline, and in Scroll mode the scrollbar would make the full-width book scroll sideways.
-    - The theme is `data-theme` on the book's card only (the `frame` target, which holds the card's padding; epub.js measures the unpadded `viewer` inside it). `application.css` maps light / dark to a `color-scheme`, so the card's `light-dark()` colours follow, and sepia to light with its own paper, ink and muted colours. The toolbar and Previous / Next always match the rest of the site. "System" matches no rule, so it follows the OS.
+    - The theme is `data-theme` on `<html>`, so the whole reader page follows it, toolbar and Previous / Next included. `application.css` maps light / dark to a `color-scheme`, so the `light-dark()` colours follow, and sepia to light with its own paper, page, ink, muted, rule and edge colours. "System" matches no rule, so it follows the OS. The card holds the padding; epub.js measures the unpadded `viewer` inside it.
     - The page is capped at `max-w-2xl`, about 65–75 characters a line at 100%.
     - `styleBook` injects CSS into the book with `rendition.themes.default`:
       - a transparent page, and the book box's computed text colour and the chosen font stack on every element, with `!important` to beat the book's CSS;
@@ -126,10 +128,11 @@ SQLite ignores `limit:`, which is why lengths are CHECK constraints.
       - "Bookmark this page" adds a bookmark for the page showing, or removes the one on it. `aria-pressed` fills the button when any bookmark lies between the page's start and end CFIs (`ePub.CFI#compare`), because reflowed text moves page breaks.
       - Adding waits for the location index (`locationsReady`), since the list is in reading order by %. The label is the last contents entry that starts before the page (one file can hold several chapters) plus the page's first 60 characters.
       - The Bookmarks menu (`<details>`) lists label and %, jumps to a bookmark, saves its note on `change` and removes it. Rows are cloned from a `<template>` in the view; `this.bookmarks` is the list in memory.
-      - Messages show under the book for 3 seconds (`say`): "Bookmark added.", "Bookmark removed.", "Note saved.", or the server's error / "… couldn't be … Please try again.".
-    - Keys pressed while the book has focus fire inside its iframe, so `rendition.on("keydown")` forwards them to `turn` too.
+      - Messages show under the book for 5 seconds (`say`), then the position comes back: "Bookmark added.", "Bookmark removed." (with an Undo button for 8 seconds, which adds it back as a new bookmark with its note), "Note saved.", or the server's error / "… couldn't be … Please try again.".
+    - Keys pressed while the book has focus fire inside its iframe, so `rendition.on("keydown")` forwards them to `turn` too. Touches do the same: in Paged mode a sideways swipe of at least 50 px (`SWIPE`) turns the page.
+    - Between Previous and Next the `status` line shows the position ("Chapter III · 34%", the % once the location index is ready), announced politely; a message replaces it for a while (see Bookmarks).
     - The page sets `turbo-cache-control: no-cache`, and `disconnect` destroys the book, so a Turbo restore never shows a dead reader.
-  - `books/_book` is the card in the library. Its title's `::after` layer stretches over the card and opens the reader. The read toggle, Edit and Delete sit above that layer with `relative z-10`. Read books are dimmed and show a "Read" badge. Each card shows "42% read" (or "Not started" when there's no location) and a thin progress bar. The cover sits on the left (`image_tag cover_book_path(book)`, lazy, decorative `alt=""`), or a plain placeholder block without one.
+  - `books/_book` is the card in the library. Its title's `::after` layer stretches over the card and opens the reader. The read toggle, Edit and Delete sit in an Options menu above that layer with `relative z-10`; with a mouse (`pointer-fine:`) it shows on hover or focus, and its button has a 44 px hit area. Read books are dimmed and show a "Read" badge, except in the Read tab. Each card has a decorative progress bar and an sr-only "42% read" (or "Not started" when there's no location). Titles that appear twice get `added_on` ("Added 12 November 2026"), in the grid and in Continue reading, where 0% reads "Just started". The delete confirm mentions bookmarks and notes; an empty filter tab says "No unread books." / "No read books yet." with a link to all. The cover sits on the left (`image_tag cover_book_path(book)`, lazy, decorative `alt=""`), or a plain placeholder block without one.
   - `shared/_errors` lists form error messages with no summary heading.
   - External links open with `target="_blank" rel="noopener"`.
 
@@ -139,7 +142,7 @@ SQLite ignores `limit:`, which is why lengths are CHECK constraints.
 
 `app/assets/tailwind/application.css` holds the "Lending desk" tokens (warm paper, plum accent) as `@theme` values: colors `paper`, `page`, `ink`, `muted`, `rule`, `edge` (borders that must be seen), `blank` (missing cover), `accent`, `accent-deep`, `on-accent` and `danger` (destructive and errors only); radii `box` / `inner` / `cover`; shadows `card` / `lift`; `--ease-out`.
 - **Dark mode:** each color is `light-dark(light, dark)`, and `:root` has `color-scheme: light dark`. So the OS setting picks the values, and any element can force one with its own `color-scheme` (the reader's Light / Dark). Views never use `dark:` variants.
-- **Component classes** (`@apply`): `btn` (secondary), `btn-primary`, `btn-quiet`, `btn-danger`, `btn-small`, `label`, `input`, `card`, `link`, `meta`, `badge`, `tabs` / `tab` / `tab-active` (segmented control), `nav-link` / `nav-link-active`, `menu-item`, `empty`, `flash` / `flash-alert`, `cover` / `cover-blank` / `cover-blank-title`, `progress` / `progress-fill`. The reader's themes are `[data-theme]` rules at the end of the file.
+- **Component classes** (`@apply`): `btn` (secondary), `btn-primary`, `btn-quiet`, `btn-danger`, `btn-small`, `label`, `input`, `card`, `link`, `meta`, `badge`, `tabs` / `tab` / `tab-active` (segmented control), `nav-link` / `nav-link-active`, `menu-item`, `empty`, `flash` / `flash-alert`, `cover` / `cover-blank` / `cover-blank-title`, `progress` / `progress-fill`. `btn-small`, `menu-item`, `tab` and `nav-link` grow to 44 px under a finger (`pointer-coarse:`). The reader's themes are `[data-theme]` rules at the end of the file.
 - **Fonts:** Lora (headings, via `font-serif`) and Figtree (everything else, `font-sans`, the body default), self-hosted from `app/assets/fonts` so no request goes to Google.
 - **Component sheet:** `/design-lab/components` (development only, `DesignLabController`) shows every piece in light and dark. Its sample books are `design/samples/books.json`; covers come from `tmp/design-lab/covers` when present.
 - **Class names:** build them from literal strings, never interpolated fragments, so Tailwind's scanner finds them.
@@ -183,7 +186,7 @@ Built from `bin/rails generate authentication` and adapted as in the Posts app:
   - books: the library (cards with their progress and cover, a filter tab), the welcome page, `file` (download and 5-minute expiry), `cover` (image, or 404 without one), the reader page with saved settings, place and bookmarks, upload, edit, delete, toggle_read (including a stale tab), and `PATCH /books/:id/progress.json` (success, 422);
   - bookmarks: create (201, duplicate 422), update (note only, 204), destroy (204);
   - sessions: the change password form, a change (other browsers signed out, this one kept) and a wrong current password (422);
-  - users: the account page, `PATCH /user.json` (success ignoring other fields, 422), and account deletion with its books and their bookmarks.
+  - users: the account page, `PATCH /user.json` (success ignoring other fields, 422), and account deletion with its books and their bookmarks, or a wrong password (422).
 - **Not yet covered:** sign-in and sign-out in `SessionsController`, and `RegistrationsController` beyond the empty form.
 
 ## Plan
@@ -201,7 +204,7 @@ The app was built in increments. Each one is a working, specced slice that ends 
 8. Covers taken from the EPUB. Summaries (`dc:description`) were skipped on 2026-10-12 and can be picked up later.
 9. Change password, which signs out every other browser.
 10. Links removed, so it's only a reading app.
-11. Styling pass (2026-11-18): the "Lending desk" design (DESIGN.md, design/taste.md, `/design-lab/components`), a sepia reader theme, and the reader's Aa menu. A fresh-session `/impeccable critique` + `audit` review is still to do.
+11. Styling pass (2026-11-18): the "Lending desk" design (DESIGN.md, design/taste.md, `/design-lab/components`), a sepia reader theme, and the reader's Aa menu. A fresh-session `/impeccable critique` (2026-11-18, 24/40, `.impeccable/critique/`) was followed on 2026-11-19 by harden, layout, clarify, adapt, distill and polish passes, and an `audit` (17/20, `.impeccable/audit/`) whose P1s are fixed. Its P2s are still open: a reader h1 and a focus ring in the book, 44 px-wide reader icon buttons, the reader toolbar, Aa menu and library tabs at 200% text, and resized cover variants (needs `image_processing` + libvips).
 
 Dropped on 2026-11-13: making the app installable (PWA, Add to Home Screen). The generator's `apple-mobile-web-app-capable` / `mobile-web-app-capable` meta tags were removed; the icons stay, for browser tabs and bookmarks.
 

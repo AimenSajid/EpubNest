@@ -4,19 +4,20 @@
   <div>
     <h1 class="mb-4 text-4xl font-semibold sm:text-5xl">Your EPUBs, read in the browser.</h1>
     <p class="mb-8 max-w-[45ch] text-lg text-muted">Upload a book and its title, author and cover are read from the file. Open it on any device and pick up where you stopped.</p>
-    <p class="mb-4">Sign in to start your library.</p>
+    <p class="mb-4">New here? Sign up to start your library.</p>
     <div class="flex flex-wrap gap-3">
-      <%= link_to "Sign in", new_session_path, class: "btn btn-primary" %>
-      <%= link_to "Sign up", sign_up_path, class: "btn" %>
+      <%= link_to "Sign up", sign_up_path, class: "btn btn-primary" %>
+      <%= link_to "Sign in", new_session_path, class: "btn" %>
     </div>
   </div>
 
-  <%# Decorative: three books in the library's missing-cover style. %>
-  <div class="flex justify-center gap-3 md:justify-end" aria-hidden="true">
+  <%# Decorative: three books in the library's missing-cover style, the middle one in the accent. They shrink
+      rather than push the page sideways on a narrow phone or with large text; under 360px the third would break its title. %>
+  <div class="flex min-w-0 justify-center gap-3 md:justify-end" aria-hidden="true">
     <% [ [ "Pride and Prejudice", "Jane Austen" ], [ "Moby Dick", "Herman Melville" ], [ "Middlemarch", "George Eliot" ] ].each_with_index do |(title, author), i| %>
-      <div class="<%= class_names("cover cover-blank w-28 shrink-0 shadow-card sm:w-36", "-translate-y-4 bg-page": i == 1) %>">
+      <div class="<%= class_names("cover cover-blank min-w-0 max-w-28 flex-1 shadow-card sm:max-w-36", "-translate-y-4 bg-accent text-on-accent": i == 1, "max-[22.5rem]:hidden": i == 2) %>">
         <span class="cover-blank-title text-sm sm:text-lg"><%= title %></span>
-        <span class="text-xs text-muted"><%= author %></span>
+        <span class="<%= i == 1 ? "text-xs text-on-accent/80" : "text-xs text-muted" %>"><%= author %></span>
       </div>
     <% end %>
   </div>

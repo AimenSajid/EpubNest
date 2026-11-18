@@ -35,11 +35,18 @@ RSpec.describe "Users", type: :request do
     it "deletes your account with its books and their bookmarks, and signs you out" do
       create_bookmark(book: create_book(user: user))
 
-      expect { delete user_path }.to change(User, :count).by(-1).and change(Book, :count).by(-1).and change(Bookmark, :count).by(-1)
+      expect { delete user_path, params: { user: { password_challenge: SpecHelpers::PASSWORD } } }.to change(User, :count).by(-1).and change(Book, :count).by(-1).and change(Bookmark, :count).by(-1)
 
       expect(response).to redirect_to(new_session_path)
       expect(flash[:notice]).to eq("Your account and books were deleted.")
       expect(cookies[:session_id]).to be_blank
+    end
+
+    it "keeps your account and shows the error with a wrong password" do
+      expect { delete user_path, params: { user: { password_challenge: "wrong password" } } }.not_to change(User, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("Current password is invalid")
     end
   end
 end

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="en">
+<%# The reader sets :reader_theme: its theme then covers the whole page, and the site header steps aside for the book. %>
+<html lang="en" <%= tag.attributes data: { theme: yield(:reader_theme).presence } %>>
   <head>
     <title><%= content_for(:title) || "EpubNest" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -21,23 +22,26 @@
   <%# Side and bottom padding clear the iPhone's notch and home bar (viewport-fit=cover lets the page reach them). %>
   <body class="pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]">
     <a href="#main" class="sr-only rounded-inner bg-page px-4 py-2 focus:not-sr-only focus:absolute focus:top-3 focus:left-3">Skip to content</a>
-    <header class="border-b border-rule pt-[env(safe-area-inset-top)]">
-      <nav class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-10" aria-label="Main">
-        <%= link_to "EpubNest", root_path, class: "font-serif text-xl font-bold text-accent" %>
-        <div class="flex min-w-0 items-center gap-5">
-          <% if authenticated? %>
-            <%= nav_link "Library", books_path, active: controller_name == "books" %>
-            <%= nav_link Current.user.name, user_path, active: controller_name == "users", class: "max-w-40 truncate" %>
-            <%= button_to "Sign out", session_path, method: :delete, class: "nav-link cursor-pointer" %>
-          <% else %>
-            <%= nav_link "Sign in", new_session_path, active: controller_name == "sessions" %>
-            <%= nav_link "Sign up", sign_up_path, active: controller_name == "registrations" %>
-          <% end %>
-        </div>
-      </nav>
-    </header>
+    <% unless content_for?(:reader_theme) %>
+      <header class="border-b border-rule pt-[env(safe-area-inset-top)]">
+        <%# Wraps onto a second line when text is enlarged, rather than pushing Sign out off screen. %>
+        <nav class="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-4 px-4 sm:px-10" aria-label="Main">
+          <%= link_to "EpubNest", root_path, class: "font-serif text-xl font-bold text-accent" %>
+          <div class="flex min-w-0 flex-wrap items-center gap-x-5">
+            <% if authenticated? %>
+              <%= nav_link "Library", books_path, active: controller_name == "books" %>
+              <%= nav_link Current.user.name, user_path, active: controller_name == "users", class: "max-w-40 truncate" %>
+              <%= button_to "Sign out", session_path, method: :delete, class: "nav-link cursor-pointer" %>
+            <% else %>
+              <%= nav_link "Sign in", new_session_path, active: controller_name == "sessions" %>
+              <%= nav_link "Sign up", sign_up_path, active: controller_name == "registrations" %>
+            <% end %>
+          </div>
+        </nav>
+      </header>
+    <% end %>
 
-    <main id="main" class="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-10 sm:pt-10">
+    <main id="main" class="<%= content_for?(:reader_theme) ? "mx-auto max-w-6xl px-4 pt-[env(safe-area-inset-top)] sm:px-10" : "mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-10 sm:pt-10" %>">
       <% if notice.present? %>
         <p class="flash mb-6" role="status"><%= notice %></p>
       <% end %>

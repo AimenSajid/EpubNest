@@ -8,11 +8,11 @@
   <div>
     <%= form.label :epub, "EPUB file", class: "label" %>
     <%= form.file_field :epub, required: true, accept: ".epub,application/epub+zip", class: "input" %>
-    <p class="mt-1.5 text-xs text-muted">Up to 50 MB</p>
+    <p class="mt-1.5 text-xs text-muted">Its title, author and cover are read from the file. Up to 50 MB.</p>
   </div>
 
   <div class="pt-2">
-    <%= form.submit "Add book", class: "btn btn-primary" %>
+    <%= form.submit "Upload EPUB", class: "btn btn-primary", data: { turbo_submits_with: "Uploading…" } %>
   </div>
 <% end %>
 

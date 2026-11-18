@@ -84,8 +84,9 @@
     @apply text-danger hover:border-danger;
   }
 
+  /* Compact on a mouse; still a 44px target under a finger. */
   .btn-small {
-    @apply min-h-9 px-3 py-1 text-sm;
+    @apply min-h-9 px-3 py-1 text-sm pointer-coarse:min-h-11;
   }
 
   .label {
@@ -118,15 +119,16 @@
   }
 
   .tab {
-    @apply rounded-inner px-4 py-1.5 text-sm font-semibold text-muted no-underline transition-colors duration-150 hover:text-ink;
+    @apply rounded-inner px-4 py-1.5 text-sm font-semibold text-muted no-underline transition-colors duration-150 hover:text-ink pointer-coarse:py-3;
   }
 
   .tab-active {
     @apply bg-page text-ink shadow-lift;
   }
 
+  /* py-3 makes the header's links 44px targets. */
   .nav-link {
-    @apply text-sm text-muted no-underline transition-colors duration-150 hover:text-ink;
+    @apply inline-block py-3 text-sm text-muted no-underline transition-colors duration-150 hover:text-ink;
   }
 
   .nav-link-active {
@@ -135,7 +137,7 @@
 
   /* An action in a small menu, like a book's Options. Wraps rather than widening the menu. */
   .menu-item {
-    @apply flex min-h-9 w-full cursor-pointer items-center rounded-inner px-2 py-1 text-left text-sm font-semibold text-ink no-underline transition-colors duration-150 hover:bg-rule;
+    @apply flex min-h-9 w-full cursor-pointer pointer-coarse:min-h-11 items-center rounded-inner px-2 py-1 text-left text-sm font-semibold text-ink no-underline transition-colors duration-150 hover:bg-rule;
   }
 
   .empty {
@@ -165,7 +167,7 @@
   }
 
   .progress {
-    @apply h-1 overflow-hidden rounded-full bg-rule;
+    @apply h-1 overflow-hidden rounded-full bg-edge/50;
   }
 
   .progress-fill {
@@ -182,8 +184,8 @@
   }
 }
 
-/* The reader's book box (data-theme) can differ from the site. Light and dark force a color-scheme, so the
-   light-dark() tokens pick that side; sepia is light with warmer paper and softer ink. */
+/* The reader's theme (data-theme on <html>, reader page only) can differ from the OS. Light and dark force a
+   color-scheme, so the light-dark() tokens pick that side; sepia is light with its own paper, ink and lines. */
 [data-theme="light"] {
   color-scheme: light;
 }
@@ -194,7 +196,10 @@
 
 [data-theme="sepia"] {
   color-scheme: light;
-  --color-page: #f3e7cf;
+  --color-paper: #f1e5cc;
+  --color-page: #f7eedb;
   --color-ink: #3b2c1c;
   --color-muted: #6b563f;
+  --color-rule: #e3d4b5;
+  --color-edge: #8f7a5c;
 }

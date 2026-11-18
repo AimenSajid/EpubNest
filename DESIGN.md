@@ -102,7 +102,7 @@ components:
 
 ## Overview
 
-**Lending desk.** EpubNest should feel like a friendly small library: warm paper, real book covers, and one plum accent. The library leads with what you're reading now (a Continue reading strip of the three most recent books in progress), then every book as a cover grid with a thin progress bar under each cover. Covers and titles are the interface; everything else stays quiet. The reader (still to be designed) is calmer and roomier than the library.
+**Lending desk.** EpubNest should feel like a friendly small library: warm paper, real book covers, and one plum accent. The library leads with what you're reading now (a Continue reading strip of the three most recent books in progress), then every book as a cover grid with a thin progress bar under each cover. Covers and titles are the interface; everything else stays quiet. The reader is calmer and roomier than the library, and the book is the whole screen: no site header.
 
 The direction came from the explore-variants process (Phase 3): five directions, three variations, then a tweaks panel. References are in `design/references/notes.md` (Apple Books, Libby, Oku, iA Writer, Are.na). Bans and decisions are in `design/taste.md`.
 
@@ -125,7 +125,7 @@ Every color is a `light-dark()` pair. `:root` uses `color-scheme: light dark`, s
 - **blank**: the missing-cover placeholder.
 
 ### Reader themes
-The book's card in the reader takes its own theme through `data-theme` (rules at the end of `application.css`): **light** and **dark** force that side of every token; **sepia** is light with `page #f3e7cf`, `ink #3b2c1c` (11:1) and `muted #6b563f` (5.7:1); **system** follows the OS. The toolbar never changes theme.
+The reader page takes the reader's theme through `data-theme` on `<html>` (rules at the end of `application.css`), so the toolbar, the surround and Previous / Next follow the book and nothing bright sits around it at night: **light** and **dark** force that side of every token; **sepia** is light with `paper #f1e5cc`, `page #f7eedb`, `ink #3b2c1c` (10.8:1 on paper), `muted #6b563f` (5.6:1), `rule #e3d4b5` and `edge #8f7a5c` (3.3:1); **system** follows the OS. Every other page follows the OS.
 
 ### Status
 - **danger** (brick red): destructive buttons, form errors, error flashes. A status color, not a second accent: never used for decoration.
@@ -181,7 +181,7 @@ Subtle only: 150ms colour transitions with `ease-out` (`--ease-out: cubic-bezier
 ## Components
 
 ### Buttons
-`.btn` is the secondary button (page fill, edge border). Add `.btn-primary` (plum fill), `.btn-quiet` (text in plum, no border) or `.btn-danger` (brick text). `.btn-small` for card actions. All are at least 44px tall (36px small), with a visible focus ring and a 50% disabled state. One primary button per screen.
+`.btn` is the secondary button (page fill, edge border). Add `.btn-primary` (plum fill), `.btn-quiet` (text in plum, no border) or `.btn-danger` (brick text). `.btn-small` for card actions. All are at least 44px tall (36px small with a mouse, 44px under a finger via `pointer-coarse:`; menu items, tabs and header links too), with a visible focus ring and a 50% disabled state. One primary button per screen.
 
 ### Cards / Containers
 `.card`: page fill, 12px radius, `shadow-card`, 20px padding. Never nested.
@@ -199,12 +199,12 @@ Header: the Lora wordmark in plum on the left, `.nav-link` items on the right (`
 `.empty` holds a short sentence and, where there is one, the one action ("No books yet." + Add a book). Loading shows blank cover shapes in `bg-blank`, without animation. Errors say what failed and offer Try again.
 
 ### Book card (signature component)
-- **In the grid:** cover (`.cover`, 2:3), then a `.progress` bar, the title (two lines, `text-sm font-semibold`) and the author (`.meta`, one line). Read books are dimmed to 60% and get a "Read" `.badge`. The whole card opens the reader.
-- **Continue reading card:** `.card` with an 80px cover, title, author, progress bar, "42% read", and a plum **Continue** link.
+- **In the grid:** cover (`.cover`, 2:3), then a `.progress` bar, the title (two lines, `text-sm font-semibold`) and the author (`.meta`, one line). Read books are dimmed to 60% and get a "Read" `.badge`, except in the Read tab, which already says so. The progress bar is decorative (`aria-hidden`); screen readers get "42% read" once. Two books with the same title get an "Added 12 November 2026" line. The Options button shows on hover or focus with a mouse and always under a finger, with a 44px hit area. The whole card opens the reader.
+- **Continue reading card:** `.card` with an 80px cover, title, author, progress bar, "42% read" ("Just started" at 0%), and a plum **Continue** link.
 - **Missing cover:** `.cover .cover-blank`, a `bg-blank` block with the title in Lora and the author set at the bottom, clear of the Options button.
 
 ### Reader (signature component)
-One quiet toolbar row: a quiet "Library" back link, the Chapters select, icon buttons for Bookmark this page (filled when the page is marked) and the Bookmarks menu, and **Aa** for Font, Size, Layout and Theme. The book sits in a `.card` capped at `max-w-2xl` (65–75 characters a line at 100%), filling the height of the screen (`100dvh` minus the chrome); paragraphs get a 1.6 line height. Previous / Next are quiet buttons with chevrons under the book, with reader messages between them. Menus close on an outside click or Escape.
+One quiet toolbar row: a quiet "Library" back link, the Chapters select, icon buttons for Bookmark this page (filled when the page is marked) and the Bookmarks menu, and **Aa** for Font, Size, Layout and Theme. The book is capped at `max-w-2xl` (65–75 characters a line at 100%) and fills the height of the screen (`100dvh` minus the toolbar and Previous / Next); from `sm` up it sits in a `.card`, on a phone straight on the page, edge to edge. Paragraphs get a 1.6 line height. While it opens the book's place shows "Opening *Title*…"; a failure, or 20 s without opening, shows the problem with Try again / Back to library. Previous / Next are quiet buttons with chevrons under the book; between them the position ("Chapter III · 34%") or a reader message for 5 s (8 s with an Undo). Menus close on an outside click or Escape.
 
 ## Do's and Don'ts
 

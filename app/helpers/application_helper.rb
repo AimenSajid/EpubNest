@@ -10,6 +10,11 @@ module ApplicationHelper
     current_link name, url_for(filter:), active, active ? "tab tab-active" : "tab"
   end
 
+  # Tells two copies of the same title apart, e.g. "Added 12 November 2026".
+  def added_on(book)
+    "Added #{book.created_at.strftime("%-d %B %Y")}"
+  end
+
   private
 
   def current_link(name, target, active, classes)

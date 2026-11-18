@@ -8,6 +8,7 @@ RSpec.describe "Books", type: :request do
   describe "GET /" do
     it "lists your books, each opening the reader with its cover and buttons, filtered by tab, and nobody else's" do
       book.update!(location: "epubcfi(/6/4!/4/2)", progress: 42)
+      create_book(user: user, epub: epub_upload(title: "My book"))
       with_cover = create_book(user: user, epub: epub_upload(cover: :epub3))
       create_book(user: user, read: true, epub: epub_upload(title: "Finished book"))
       create_book(epub: epub_upload(title: "Someone else's book"))
@@ -17,7 +18,7 @@ RSpec.describe "Books", type: :request do
 
       expect(response.body).to include("Finished book", %(href="#{read_book_path(book)}">My book</a>))
       expect(response.body).to include(toggle_read_book_path(book), edit_book_path(book), %(action="#{book_path(book)}"))
-      expect(response.body).to include("42% read", "Not started", %(src="#{cover_book_path(with_cover)}"))
+      expect(response.body).to include("42% read", "Not started", %(src="#{cover_book_path(with_cover)}"), "Added #{book.created_at.strftime("%-d %B %Y")}")
       expect(response.body).not_to include("Someone else&#39;s book")
 
       get root_path(filter: "read")
@@ -29,7 +30,7 @@ RSpec.describe "Books", type: :request do
     it "shows signed-out visitors the welcome page" do
       get root_path
 
-      expect(response.body).to include("Sign in to start your library.")
+      expect(response.body).to include("New here? Sign up to start your library.")
     end
   end
 

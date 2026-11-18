@@ -2,13 +2,28 @@
 
 <h1 class="mb-8 text-4xl font-semibold">Account</h1>
 
-<div class="card mb-8 max-w-md">
+<div class="card mb-6 max-w-md">
   <p class="font-serif text-lg font-semibold"><%= @user.name %></p>
   <p class="meta"><%= @user.email %></p>
 </div>
 
-<div class="flex flex-wrap gap-3">
-  <%= link_to "Change password", password_session_path, class: "btn" %>
-  <%= button_to "Delete account", user_path, method: :delete, class: "btn btn-danger",
-        form: { data: { turbo_confirm: "Delete your account and all of your books?" } } %>
-</div>
+<%= link_to "Change password", password_session_path, class: "btn" %>
+
+<%# Set apart and behind the password, since it can't be undone. %>
+<section class="mt-12 max-w-md border-t border-rule pt-8" aria-labelledby="delete-account">
+  <h2 id="delete-account" class="mb-2 text-xl font-semibold">Delete account</h2>
+  <p class="meta mb-5">Deletes your <%= pluralize(@user.books.size, "book") %>, their bookmarks and notes. This can't be undone.</p>
+
+  <%= form_with(model: @user, url: user_path, method: :delete, class: "grid gap-5") do |form| %>
+    <%= render "shared/errors", record: @user %>
+
+    <div>
+      <%= form.label :password_challenge, class: "label" %>
+      <%= form.password_field :password_challenge, required: true, autocomplete: "current-password", maxlength: 72, class: "input" %>
+    </div>
+
+    <div>
+      <%= form.submit "Delete account", class: "btn btn-danger" %>
+    </div>
+  <% end %>
+</section>

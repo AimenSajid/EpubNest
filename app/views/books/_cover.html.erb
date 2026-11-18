@@ -1,8 +1,8 @@
-<%# The cover, or a typeset placeholder when the EPUB has none. Decorative: the title is always next to it. %>
+<%# The cover, or a typeset placeholder when the EPUB has none. Decorative: the title is always next to it. dim marks a read book. %>
 <% if book.cover.attached? %>
-  <%= image_tag cover_book_path(book), alt: "", loading: "lazy", class: class_names("cover shadow-card", "opacity-60": book.read?) %>
+  <%= image_tag cover_book_path(book), alt: "", loading: "lazy", class: class_names("cover shadow-card", "opacity-60": local_assigns[:dim]) %>
 <% else %>
-  <div class="<%= class_names("cover cover-blank shadow-card", "opacity-60": book.read?) %>" aria-hidden="true">
+  <div class="<%= class_names("cover cover-blank shadow-card", "opacity-60": local_assigns[:dim]) %>" aria-hidden="true">
     <span class="cover-blank-title line-clamp-4 text-xs sm:text-sm"><%= book.title %></span>
     <span class="line-clamp-2 text-xs text-muted"><%= book.byline %></span>
   </div>
