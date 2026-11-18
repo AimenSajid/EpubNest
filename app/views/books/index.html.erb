@@ -5,7 +5,7 @@
   <%= link_to "Add a book", new_book_path, class: "btn btn-primary" %>
 </div>
 
-<nav class="mb-6 flex gap-5 border-b border-rule">
+<nav class="tabs mb-6" aria-label="Filter">
   <%= filter_tab "All", nil %>
   <%= filter_tab "Unread", "unread" %>
   <%= filter_tab "Read", "read" %>
