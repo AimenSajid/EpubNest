@@ -157,11 +157,11 @@
 
   /* Title and author sit at the bottom, clear of the Options button on the cover's corner. */
   .cover-blank {
-    @apply flex flex-col justify-end gap-2 overflow-hidden bg-blank px-[10%] py-[12%];
+    @apply flex flex-col justify-end gap-2 overflow-hidden bg-blank px-3 py-4;
   }
 
   .cover-blank-title {
-    @apply font-serif leading-tight font-medium wrap-anywhere;
+    @apply font-serif leading-tight font-medium hyphens-auto wrap-break-word;
   }
 
   .progress {

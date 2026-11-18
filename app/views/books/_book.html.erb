@@ -2,7 +2,7 @@
     The Options button sits on the cover above that layer (relative z-10), and its menu opens over the cover. %>
 <article id="<%= dom_id book %>" class="relative">
   <%= render "books/cover", book: %>
-  <details class="absolute top-1.5 right-1.5 left-1.5 flex flex-col items-end">
+  <details class="absolute top-1.5 right-1.5 left-1.5 flex flex-col items-end" data-controller="menu" data-action="click@document->menu#close keydown.esc->menu#close">
     <summary class="relative z-10 grid size-8 cursor-pointer list-none place-items-center rounded-inner bg-page text-ink shadow-lift transition-colors duration-150 hover:bg-rule [&::-webkit-details-marker]:hidden" aria-label="Options for <%= book.title %>">
       <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="currentColor"><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="16" cy="10" r="1.6"/></svg>
     </summary>
