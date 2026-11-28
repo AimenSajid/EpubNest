@@ -1,6 +1,8 @@
 class RegistrationsController < ApplicationController
   allow_unauthenticated_access
   before_action :redirect_signed_in_user
+  # Each account can store books, so stop a script opening them by the hundred.
+  rate_limit to: 10, within: 3.minutes, only: :create, with: -> { redirect_to sign_up_path, alert: "Try again later." }
 
   def new
     @user = User.new

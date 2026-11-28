@@ -173,15 +173,6 @@
   .progress-fill {
     @apply block h-full bg-accent;
   }
-
-  /* Rails wraps fields that failed validation in this div. */
-  .field_with_errors {
-    @apply contents;
-  }
-
-  .field_with_errors .input {
-    @apply border-danger;
-  }
 }
 
 /* The reader's theme (data-theme on <html>, reader page only) can differ from the OS. Light and dark force a

@@ -12,7 +12,7 @@
 <%# Set apart and behind the password, since it can't be undone. %>
 <section class="mt-12 max-w-md border-t border-rule pt-8" aria-labelledby="delete-account">
   <h2 id="delete-account" class="mb-2 text-xl font-semibold">Delete account</h2>
-  <p class="meta mb-5">Deletes your <%= pluralize(@user.books.size, "book") %>, their bookmarks and notes. This can't be undone.</p>
+  <p class="meta mb-5">Deletes your <%= pluralize(@user.books.size, "book") %>, with every bookmark and note. This can't be undone.</p>
 
   <%= form_with(model: @user, url: user_path, method: :delete, class: "grid gap-5") do |form| %>
     <%= render "shared/errors", record: @user %>

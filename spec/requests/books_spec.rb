@@ -123,12 +123,13 @@ RSpec.describe "Books", type: :request do
       expect(flash[:notice]).to eq("Book was updated.")
     end
 
-    it "shows the form again with the error for a bad value" do
+    it "shows the form again with the error for a bad value, and marks the field invalid" do
       patch book_path(book), params: { book: { title: "", author: "New Author" } }
 
       expect(book.reload.title).to eq("My book")
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include("Title can&#39;t be blank")
+      expect(response.parsed_body.at("[name='book[title]']")["aria-invalid"]).to eq("true")
     end
   end
 

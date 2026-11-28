@@ -1,4 +1,15 @@
 <% content_for :title, "EpubNest" %>
+<% description = "Upload your EPUBs and read them in the browser. Open a book on any device and pick up where you stopped." %>
+<%# The one public page, so the one that search results and shared links preview. %>
+<% content_for :head do %>
+  <%= tag.meta name: "description", content: description %>
+  <%= tag.meta property: "og:title", content: "EpubNest" %>
+  <%= tag.meta property: "og:description", content: description %>
+  <%= tag.meta property: "og:type", content: "website" %>
+  <%= tag.meta property: "og:url", content: root_url %>
+  <%= tag.meta property: "og:image", content: "#{root_url}icon.png" %>
+  <%= tag.meta name: "twitter:card", content: "summary" %>
+<% end %>
 
 <div class="grid items-center gap-12 pt-4 md:grid-cols-2 md:pt-12">
   <div>
@@ -12,11 +23,12 @@
   </div>
 
   <%# Decorative: three books in the library's missing-cover style, the middle one in the accent. They shrink
-      rather than push the page sideways on a narrow phone or with large text; under 360px the third would break its title. %>
+      rather than push the page sideways on a narrow phone or with large text; under 360px the third would break its title,
+      and under 400px "Middlemarch" only fits at the smaller size. %>
   <div class="flex min-w-0 justify-center gap-3 md:justify-end" aria-hidden="true">
     <% [ [ "Pride and Prejudice", "Jane Austen" ], [ "Moby Dick", "Herman Melville" ], [ "Middlemarch", "George Eliot" ] ].each_with_index do |(title, author), i| %>
       <div class="<%= class_names("cover cover-blank min-w-0 max-w-28 flex-1 shadow-card sm:max-w-36", "-translate-y-4 bg-accent text-on-accent": i == 1, "max-[22.5rem]:hidden": i == 2) %>">
-        <span class="cover-blank-title text-sm sm:text-lg"><%= title %></span>
+        <span class="cover-blank-title text-xs min-[25rem]:text-sm sm:text-lg"><%= title %></span>
         <span class="<%= i == 1 ? "text-xs text-on-accent/80" : "text-xs text-muted" %>"><%= author %></span>
       </div>
     <% end %>

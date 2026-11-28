@@ -64,7 +64,7 @@ SQLite ignores `limit:`, which is why lengths are CHECK constraints.
 
 ## Web layer
 
-- **Everything is private.** A user only ever sees their own books. Signed-out visitors to `/` get `books/welcome` ("New here? Sign up to start your library.", with Sign up as the primary button and Sign in beside it) instead of a redirect; every other page except sign-in and sign-up requires sign-in.
+- **Everything is private.** A user only ever sees their own books. Signed-out visitors to `/` get `books/welcome` ("New here? Sign up to start your library.", with Sign up as the primary button and Sign in beside it) instead of a redirect. As the one public page, it carries the meta description and Open Graph tags (through `content_for :head`). Every other page except sign-in and sign-up requires sign-in.
 - `root` is `books#index`, titled "My library": `Current.user.books.with_attached_cover.recent.filtered(params[:filter])` with All / Unread / Read tabs.
 - `BooksController` (HTML only) has index/new/create/edit/update/destroy plus `file`, `cover`, `read`, `toggle_read` and `progress`. There is no show page: a card opens the reader, and create, update and destroy all redirect to the library.
   - Create takes only the EPUB (`expect_form(:book, [ :epub ])`); edit changes only title and author.
@@ -91,12 +91,14 @@ SQLite ignores `limit:`, which is why lengths are CHECK constraints.
   - sign-up creates the user and its session together;
   - account deletion (after the password check) destroys the user (and its books) and the session together, with `terminate_session!` last because a rollback can't restore the cookie. It then redirects to sign-in.
 - JSON is only for the reader's own saves (progress, settings, bookmarks). Signed out, `request_authentication` answers 401 to JSON. Auth is the session cookie, so writes need the CSRF token (`X-CSRF-Token` from the meta tag). There are no API tokens and no Jbuilder.
+- A Content-Security-Policy (`config/initializers/content_security_policy.rb`) allows only same-origin scripts. The importmap's inline scripts carry a nonce kept in the session (`session[:csp_nonce]`), not `session.id`, which a first visit doesn't have yet, and not per request, because Turbo keeps the first page's policy. Styles allow `'unsafe-inline'` and `blob:` (the progress bars' inline widths, and epub.js's styles and the book's CSS in its iframe, which inherits the policy); images and fonts allow `data:` and `blob:`. A new inline `<script>` needs `nonce: true`.
 - Views:
   - `books/read` is the reader: a `reader` Stimulus controller (`app/javascript/controllers/reader_controller.js`) with Previous / Next buttons, ← / → keys and a Chapters menu.
-    - epub.js downloads the whole EPUB once from `file_book_path` (`openAs: "epub"`, since that URL has no `.epub` extension) and renders it one page at a time in a sandboxed iframe, with the book's scripts disabled. Each iframe gets the page's title (the book's) as its `title` on `rendered`, so screen readers can name it.
+    - epub.js downloads the whole EPUB once from `file_book_path` (`openAs: "epub"`, since that URL has no `.epub` extension) and renders it one page at a time in a sandboxed iframe, with the book's scripts disabled. Each iframe gets the page's title (the book's) as its `title` on `rendered`, so screen readers can name it. An sr-only `h1` holds the title.
+    - Focus inside the book's iframe matches no selector on the page (not even `:focus-within`), so `markFocus` (on keydown, focusin and pointerdown) sets `data-focused` on the viewer while it holds focus, and the viewer draws the usual focus ring. A mouse click into the book doesn't set it.
     - The page has no site header (it sets `content_for :reader_theme`, which the layout checks), so the book fills the screen: on a phone straight on the page, edge to edge; from `sm` up in a card.
     - While epub.js opens the book, its place says "Opening *Title*…". A rejection shows "This book couldn't be opened. The file may be damaged.", and 20 s without opening (`SLOW_OPEN`; a broken file can leave epub.js waiting forever) shows "This book is taking a long time to open.", both with Try again / Back to library. A late open still hides it.
-    - The toolbar is one quiet row: Library, Chapters (which follows the page: `relocated` selects the last chapter starting before the page ends), Bookmark this page (an icon with `aria-pressed`), the Bookmarks menu, and **Aa** ("Reading settings"), a menu holding Font, Size (smaller / % / larger), Layout (Paged / Scroll) and Theme (System / Light / Sepia / Dark). Both menus are `<details>` closed on an outside click or Escape by `menu_controller.js`. Each change applies at once and is saved with `PATCH /user.json`.
+    - The toolbar is one quiet row: Library (only its arrow under 400 px, so the chapter name has room), Chapters (which follows the page: `relocated` selects the last chapter starting before the page ends), Bookmark this page (an icon with `aria-pressed`), the Bookmarks menu, and **Aa** ("Reading settings"), a menu holding Font, Size (smaller / % / larger), Layout (Paged / Scroll) and Theme (System / Light / Sepia / Dark). Both menus are `<details>` closed on an outside click or Escape by `menu_controller.js`. Each change applies at once and is saved with `PATCH /user.json`.
       - The page renders with the saved values: Stimulus values, and `data-theme` on `<html>` (from `content_for :reader_theme`). Turbo keeps `<html>` between pages, so `disconnect` removes it.
       - A failed save is ignored, because the setting has already applied.
     - Paged / Scroll map to epub.js's `paginated` and `scrolled-doc` flows (`FLOWS`).
@@ -133,7 +135,7 @@ SQLite ignores `limit:`, which is why lengths are CHECK constraints.
     - Between Previous and Next the `status` line shows the position ("Chapter III · 34%", the % once the location index is ready), announced politely; a message replaces it for a while (see Bookmarks).
     - The page sets `turbo-cache-control: no-cache`, and `disconnect` destroys the book, so a Turbo restore never shows a dead reader.
   - `books/_book` is the card in the library. Its title's `::after` layer stretches over the card and opens the reader. The read toggle, Edit and Delete sit in an Options menu above that layer with `relative z-10`; with a mouse (`pointer-fine:`) it shows on hover or focus, and its button has a 44 px hit area. Read books are dimmed and show a "Read" badge, except in the Read tab. Each card has a decorative progress bar and an sr-only "42% read" (or "Not started" when there's no location). Titles that appear twice get `added_on` ("Added 12 November 2026"), in the grid and in Continue reading, where 0% reads "Just started". The delete confirm mentions bookmarks and notes; an empty filter tab says "No unread books." / "No read books yet." with a link to all. The cover sits on the left (`image_tag cover_book_path(book)`, lazy, decorative `alt=""`), or a plain placeholder block without one.
-  - `shared/_errors` lists form error messages with no summary heading.
+  - `shared/_errors` lists form error messages with no summary heading. A field that failed validation gets `aria-invalid="true"` from `config.action_view.field_error_proc` (in `config/application.rb`, instead of Rails' wrapping div), and `.input` turns its border red for it. `password_confirmation` is labelled "Repeat password" in `en.yml`, like the forms.
   - External links open with `target="_blank" rel="noopener"`.
 
 ## Styling
@@ -163,7 +165,7 @@ SQLite ignores `limit:`, which is why lengths are CHECK constraints.
 Built from `bin/rails generate authentication` and adapted as in the Posts app:
 - The column is `email`, and sign-in uses `User.authenticate_by(email:, password:)`.
 - Session helpers are the bang versions, `start_new_session_for!` and `terminate_session!`.
-- Sign-in is rate limited to 10 attempts per 3 minutes.
+- Sign-in and sign-up are each rate limited to 10 attempts per 3 minutes.
 - Every action requires sign-in unless it opts out with `allow_unauthenticated_access`. Only books index (which renders the welcome page when signed out), registrations, sessions new/create and errors not_found opt out.
 - Changing the password signs out every other browser (see Web layer).
 - There is no password reset: the generator's `PasswordsController`, its views and routes were deleted. Don't re-run the generator; it overwrites `User` and the users migration.
@@ -176,7 +178,7 @@ Built from `bin/rails generate authentication` and adapted as in the Posts app:
   - `epub_upload(title:, author:, filename:, container:, cover:)` builds a tiny EPUB on the fly (`container: false` makes an unreadable one; `cover: :epub3` or `:epub2` adds `SpecHelpers::PNG` as its cover). Each call gets its own `dc:identifier`, so two calls are never duplicates; reuse one upload to make a duplicate. Don't name a `let` `upload`: it would hide the helper's private `upload` method. `pdf_upload` is a non-EPUB. The helper turns off rubyzip's Zip64 headers so Marcel detects the result as `application/epub+zip`.
   - Uploads land in `tmp/storage`, which `rails_helper` deletes after the suite. Jobs use the `:test` adapter, so Active Storage's analyze/purge jobs don't run.
 - **Each scenario once, about 1 : 1 with app code** by line count:
-  - `spec/requests/access_spec.rb` tests what every page shares, once each: signed out (HTML redirect and JSON 401), someone else's record (HTML not-found redirect for a book, JSON 404 for a bookmark), an unknown URL, an empty form, and the duplicate-upload race (the one place a stub is used).
+  - `spec/requests/access_spec.rb` tests what every page shares, once each: signed out (HTML redirect and JSON 401), someone else's record (HTML not-found redirect for a book, JSON 404 for a bookmark), an unknown URL, an empty form, the CSP nonce on a first visit, and the duplicate-upload race (the one place a stub is used).
   - Resource specs don't repeat those per action.
   - Validations live in model specs. Each form's request spec has one 422 example.
   - Rules that apply to several fields share an example, and each model has one example proving its DB constraints (NOT NULL, CHECKs, unique indexes) with validations skipped.
@@ -187,7 +189,7 @@ Built from `bin/rails generate authentication` and adapted as in the Posts app:
   - bookmarks: create (201, duplicate 422), update (note only, 204), destroy (204);
   - sessions: the change password form, a change (other browsers signed out, this one kept) and a wrong current password (422);
   - users: the account page, `PATCH /user.json` (success ignoring other fields, 422), and account deletion with its books and their bookmarks, or a wrong password (422).
-- **Not yet covered:** sign-in and sign-out in `SessionsController`, and `RegistrationsController` beyond the empty form.
+- **Not yet covered:** sign-in and sign-out in `SessionsController`, and `RegistrationsController` beyond the empty form. Rate limits can't trip in specs, because the test env's cache store is `:null_store`.
 
 ## Plan
 
@@ -204,7 +206,7 @@ The app was built in increments. Each one is a working, specced slice that ends 
 8. Covers taken from the EPUB. Summaries (`dc:description`) were skipped on 2026-10-12 and can be picked up later.
 9. Change password, which signs out every other browser.
 10. Links removed, so it's only a reading app.
-11. Styling pass (2026-11-18): the "Lending desk" design (DESIGN.md, design/taste.md, `/design-lab/components`), a sepia reader theme, and the reader's Aa menu. A fresh-session `/impeccable critique` (2026-11-18, 24/40, `.impeccable/critique/`) was followed on 2026-11-19 by harden, layout, clarify, adapt, distill and polish passes, and an `audit` (17/20, `.impeccable/audit/`) whose P1s are fixed. Its P2s are still open: a reader h1 and a focus ring in the book, 44 px-wide reader icon buttons, the reader toolbar, Aa menu and library tabs at 200% text, and resized cover variants (needs `image_processing` + libvips).
+11. Styling pass (2026-11-18): the "Lending desk" design (DESIGN.md, design/taste.md, `/design-lab/components`), a sepia reader theme, and the reader's Aa menu. A fresh-session `/impeccable critique` (2026-11-18, 24/40, `.impeccable/critique/`) was followed on 2026-11-19 by harden, layout, clarify, adapt, distill and polish passes, and an `audit` (17/20, `.impeccable/audit/`) whose P1s are fixed. The reader h1 and the focus ring in the book were fixed on 2026-11-28, with a CSP. Its other P2s are still open: 44 px-wide reader icon buttons, the reader toolbar, Aa menu and library tabs at 200% text, and resized cover variants (needs `image_processing` + libvips).
 
 Dropped on 2026-11-13: making the app installable (PWA, Add to Home Screen). The generator's `apple-mobile-web-app-capable` / `mobile-web-app-capable` meta tags were removed; the icons stay, for browser tabs and bookmarks.
 
@@ -224,6 +226,5 @@ Dropped on 2026-11-13: making the app installable (PWA, Add to Home Screen). The
 3. **Offline reading (on hold).** It would need its own service worker. Without the app being installed, Safari clears a site's data after 7 days unused. Decide whether to keep it.
 
 ### Housekeeping
-- The latest commit `ee20419` ("Removed the links from the reading list") also holds Increments 6–9. Rename it before the first push.
-- The tags `backup/main` and `backup/side` hold the history from before the author rewrite (work email). Delete them once the rewrite is confirmed, and never push them.
-- There's no remote yet. This repo commits as `Aimen Sajid <aimensajid953@gmail.com>` (repo-local config); the global git identity stays the work email.
+- The remote is `origin` (github.com/AimenSajid/EpubNest). Its history has no Claude co-author lines: on 2026-11-28 the Dependabot branches built on the old `main` were deleted, along with the local backup tags and `refs/original`. Closed PRs #1–#9 still reference the old commit `7e3edff` through `refs/pull/*`, which only GitHub Support can purge.
+- This repo commits as `Aimen Sajid <aimensajid953@gmail.com>` (repo-local config); the global git identity stays the work email.

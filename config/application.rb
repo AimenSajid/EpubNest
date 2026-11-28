@@ -38,5 +38,9 @@ module EpubNest
 
     # Don't generate system test files.
     config.generators.system_tests = nil
+
+    # A field that failed validation gets aria-invalid (which .input styles) instead of a wrapping div,
+    # so screen readers announce it as well as showing it.
+    config.action_view.field_error_proc = ->(html_tag, _instance) { html_tag.sub(/\A<(input|select|textarea)\b/, '\0 aria-invalid="true"').html_safe }
   end
 end

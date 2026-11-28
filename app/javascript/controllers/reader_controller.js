@@ -60,6 +60,12 @@ export default class extends Controller {
     if (document.visibilityState === "hidden") this.saveProgress(true)
   }
 
+  // Focus inside the book's iframe matches no selector out here (not even :focus-within), so the viewer is marked
+  // instead and draws the usual focus ring. After a tick, because focus moves only once the event is handled.
+  markFocus() {
+    setTimeout(() => this.viewerTarget.toggleAttribute("data-focused", this.viewerTarget.contains(document.activeElement)))
+  }
+
   // Shows the book in the current flow at place (the start if none). Changing the flow rebuilds it this way,
   // because epub.js doesn't switch an open rendition cleanly; the downloaded book is reused.
   async render(place) {

@@ -12,6 +12,14 @@ RSpec.describe "Access and errors", type: :request do
       expect(response).to redirect_to(new_session_path)
     end
 
+    it "allows the importmap scripts by nonce from the first visit" do
+      get root_path
+
+      nonce = response.parsed_body.at("script[type=importmap]")["nonce"]
+      expect(nonce).to be_present
+      expect(response.headers["Content-Security-Policy"]).to include("script-src 'self' 'nonce-#{nonce}'")
+    end
+
     it "answers unauthorized to JSON" do
       patch user_path, params: { user: { reader_font: "mono" } }, as: :json
 

@@ -8,3 +8,5 @@ en:
         location: "This page"
       user:
         password_challenge: "Current password"
+        # Matches the forms' label, so the error reads "Repeat password doesn't match Password".
+        password_confirmation: "Repeat password"
