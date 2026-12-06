@@ -219,10 +219,15 @@ Dropped on 2026-11-13: making the app installable (PWA, Add to Home Screen). The
    - Pause works by cancelling and remembering the current sentence, then speaking it again on resume.
    - It stops on `disconnect` and pauses when the tab is hidden. iOS Safari reads only while the page is on screen.
 2. **Hosting on an Oracle Cloud Always Free VM.** Render's free tier has no persistent disk, and Cloudflare can't run Ruby.
+   - It must be free and never sleep, so free tiers that sleep or lose the disk (Render, Koyeb) are out.
+   - The account is upgraded to Pay As You Go (decided 2026-12-07), because Oracle stops idle Always Free VMs on free accounts, and occasional visits don't count as use. Safeguards: a quota policy allowing only the free Ampere allowance and 200 GB of disk, and a $1 monthly budget alerting on actual spend at 10% ($0.10).
    - Ampere A1 VM running Ubuntu, with ports 80 and 443 opened in both the security list and `iptables`.
-   - A DuckDNS subdomain, with Caddy getting HTTPS automatically. Puma runs under systemd.
-   - Set the production `database: storage/production.sqlite3` (it's commented out today) and `config.hosts`.
-   - Nightly backups with `sqlite3 .backup` and a tarball of `storage/`. Document the deploy and update steps in the README rather than adding a script.
+   - A DuckDNS subdomain, with Caddy getting HTTPS automatically. Puma runs under systemd with `APP_HOST`, which production adds to `config.hosts` (`/up` is excluded).
+   - Production uses `database: storage/production.sqlite3`.
+   - No per-user upload limit (decided 2026-12-07): a full disk could take the site down but can't cost money.
+   - UptimeRobot (free) checks `/up` every 5 minutes and emails when it's down.
+   - Nightly backups with `sqlite3 .backup` and a tarball of `storage/`, kept a week.
+   - The deploy and update steps are in the README's Deploying section rather than a script.
 3. **Offline reading (on hold).** It would need its own service worker. Without the app being installed, Safari clears a site's data after 7 days unused. Decide whether to keep it.
 
 ### Housekeeping

@@ -23,7 +23,7 @@ That's deliberately all there is. No tags, no search, no shelves. I wanted somet
 
 ## Built with
 
-- Ruby 4.0.7 and Rails 8.1
+- Ruby 4.0.10 and Rails 8.1
 - SQLite
 - Active Storage for uploaded EPUBs, kept on the local disk, and `rubyzip` to read their metadata
 - Hotwire (Turbo and Stimulus) with importmap, so there's no Node or JavaScript build step
@@ -34,7 +34,7 @@ That's deliberately all there is. No tags, no search, no shelves. I wanted somet
 
 ## Getting started
 
-You'll need Ruby 4.0.7 installed. The version is pinned in `.ruby-version`, so rbenv or asdf will pick it up.
+You'll need Ruby 4.0.10 installed. The version is pinned in `.ruby-version`, so rbenv or asdf will pick it up.
 
 ```bash
 git clone <this repo>
@@ -116,6 +116,127 @@ You also can't upload the same file twice, though two different people can, and 
 In production, anything unexpected is logged and you get a friendly message instead of a stack trace. JSON requests get a status code and `{ "error": "..." }` instead of a redirect.
 
 **Styling is kept in one place.** The colours (parchment, ink and a deep red accent, to go with the reading theme) are defined once as Tailwind theme tokens in `app/assets/tailwind/application.css`. Dark mode just swaps those values when your OS is in dark mode. Repeated pieces like buttons, inputs and cards are small `@apply` classes in the same file.
+
+## Deploying
+
+The app runs on one Oracle Cloud Always Free VM (Ampere A1, Ubuntu). It never sleeps, and its disk keeps the SQLite database and the uploaded books. Caddy serves it over HTTPS at a DuckDNS subdomain, Puma runs under systemd, and UptimeRobot emails you if it stops answering.
+
+### 1. Make sure the account can't cost money
+
+The account is upgraded to **Pay As You Go**, because Oracle can stop an idle Always Free VM on a free account. Always Free resources stay free on Pay As You Go; only resources beyond them are billed. Two safeguards keep it that way:
+
+- **A quota policy** blocks anything billable from being created. In Governance → Quota policies, create one on the root compartment:
+
+  ```
+  zero compute-core quotas in tenancy
+  zero compute-memory quotas in tenancy
+  set compute-core quota standard-a1-core-count to 4 in tenancy
+  set compute-memory quota standard-a1-memory-count to 24 in tenancy
+  set block-storage quota total-storage-gb to 200 in tenancy
+  ```
+
+  The first two lines block every VM shape, and the next two allow only the free Ampere allowance (4 cores, 24 GB). The last one caps disks at the free 200 GB.
+- **A budget alert** emails you if anything is charged at all. In Billing → Budgets, create a monthly budget of $1 on the root compartment, with an alert rule on **actual** spend at 10% ($0.10). A budget only warns; the quota policy is what stops charges.
+
+### 2. Create the VM
+
+- Compute → Instances → Create: Ubuntu 24.04, shape `VM.Standard.A1.Flex` with 1 OCPU and 6 GB, the default boot volume, and your SSH key. If it says "out of capacity", try another availability domain or try again later.
+- Open ports 80 and 443 in two places:
+  - In the subnet's security list, add ingress rules for TCP 80 and 443 from `0.0.0.0/0`.
+  - On the VM, open them in `iptables`, since Oracle's Ubuntu image rejects everything else:
+
+    ```bash
+    sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
+    sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
+    sudo netfilter-persistent save
+    ```
+
+- At [duckdns.org](https://www.duckdns.org), create a subdomain and set it to the VM's public IP. The IP stays the same when the VM is stopped and started.
+
+### 3. Install the app
+
+```bash
+sudo apt update && sudo apt install -y build-essential git sqlite3 libsqlite3-dev libssl-dev libyaml-dev libffi-dev zlib1g-dev
+git clone https://github.com/rbenv/rbenv.git ~/.rbenv
+git clone https://github.com/rbenv/ruby-build.git ~/.rbenv/plugins/ruby-build
+echo 'eval "$(~/.rbenv/bin/rbenv init - bash)"' >> ~/.bashrc && source ~/.bashrc
+rbenv install 4.0.10
+
+git clone https://github.com/AimenSajid/EpubNest.git ~/epubnest && cd ~/epubnest
+bundle config set --local deployment true
+bundle config set --local without "development test"
+bundle install
+```
+
+Copy `config/master.key` from your machine (`scp config/master.key ubuntu@<ip>:epubnest/config/`). It's not in git. Then build the CSS and create the database:
+
+```bash
+RAILS_ENV=production bin/rails assets:precompile db:prepare
+```
+
+Run Puma under systemd, in `/etc/systemd/system/epubnest.service`:
+
+```ini
+[Unit]
+Description=EpubNest
+After=network.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/epubnest
+Environment=RAILS_ENV=production
+Environment=APP_HOST=<name>.duckdns.org
+ExecStart=/home/ubuntu/.rbenv/shims/bundle exec puma -C config/puma.rb
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl enable --now epubnest
+```
+
+`APP_HOST` is the only host name the app answers to, so requests with a forged `Host` header are refused.
+
+### 4. HTTPS with Caddy
+
+Install Caddy from [its apt repository](https://caddyserver.com/docs/install#debian-ubuntu-raspbian), then put this in `/etc/caddy/Caddyfile`:
+
+```
+<name>.duckdns.org {
+  reverse_proxy localhost:3000
+}
+```
+
+```bash
+sudo systemctl reload caddy
+```
+
+Caddy gets and renews the certificate by itself.
+
+### 5. Health check
+
+At [uptimerobot.com](https://uptimerobot.com) (free plan), add an HTTPS monitor for `https://<name>.duckdns.org/up` every 5 minutes, alerting your email. `/up` answers 200 once the app has booted. If the monitor reports the app is down, check `sudo systemctl status epubnest caddy` or whether the VM is running in the console.
+
+### 6. Nightly backups
+
+`crontab -e`, then add:
+
+```
+0 3 * * * cd ~/epubnest && mkdir -p ~/backups && sqlite3 storage/production.sqlite3 ".backup $HOME/backups/db-$(date +\%F).sqlite3" && tar czf ~/backups/files-$(date +\%F).tgz --exclude='*.sqlite3*' storage && find ~/backups -mtime +7 -delete
+```
+
+`.backup` copies the database safely while the app is running. Backups older than a week are deleted. They live on the same VM, so download one now and then (`scp -r ubuntu@<ip>:backups .`).
+
+### Updating
+
+```bash
+cd ~/epubnest && git pull
+bundle install
+RAILS_ENV=production bin/rails assets:precompile db:migrate
+sudo systemctl restart epubnest
+```
 
 ## What's not included
 
