@@ -68,11 +68,11 @@ class BooksController < ApplicationController
     redirect_to @book.epub.url(expires_in: 5.minutes)
   end
 
-  # Same as file, for the card's cover image.
+  # Same as file, for the card's cover image, shrunk to thumbnail size (made on the first request, then stored).
   def cover
     return head(:not_found) unless @book.cover.attached?
 
-    redirect_to @book.cover.url(expires_in: 5.minutes)
+    redirect_to @book.cover.variant(:thumb).processed.url(expires_in: 5.minutes)
   end
 
   private

@@ -53,13 +53,13 @@ RSpec.describe "Books", type: :request do
   describe "GET /books/:id/cover" do
     before { sign_in(user) }
 
-    it "redirects to the cover image, or answers not found when there's none" do
+    it "redirects to the cover as a thumbnail, or answers not found when there's none" do
       with_cover = create_book(user: user, epub: epub_upload(cover: :epub3))
 
-      get cover_book_path(with_cover)
+      expect { get cover_book_path(with_cover) }.to change(ActiveStorage::VariantRecord, :count).by(1)
       follow_redirect!
 
-      expect(response.body).to eq(SpecHelpers::PNG)
+      expect(response.media_type).to eq("image/png")
 
       get cover_book_path(book)
 

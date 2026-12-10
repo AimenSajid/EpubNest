@@ -23,6 +23,10 @@ gem "bcrypt", "~> 3.1.7"
 # Opens uploaded EPUBs (zip archives) to read their title and author
 gem "rubyzip", require: "zip"
 
+# Shrinks covers to the size the library shows them (needs libvips installed)
+gem "image_processing", "~> 2.0", ">= 2.0.3"
+gem "ruby-vips", "~> 2.0"
+
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]
 

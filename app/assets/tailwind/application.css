@@ -84,9 +84,9 @@
     @apply text-danger hover:border-danger;
   }
 
-  /* Compact on a mouse; still a 44px target under a finger. */
+  /* Compact on a mouse; still a 44px target under a finger, icon-only ones included. */
   .btn-small {
-    @apply min-h-9 px-3 py-1 text-sm pointer-coarse:min-h-11;
+    @apply min-h-9 px-3 py-1 text-sm pointer-coarse:min-h-11 pointer-coarse:min-w-11;
   }
 
   .label {
@@ -114,8 +114,9 @@
   }
 
   /* Segmented control: a track holding .tab links. */
+  /* Wraps at large text sizes rather than running off the screen. */
   .tabs {
-    @apply inline-flex gap-1 rounded-box bg-rule p-1;
+    @apply inline-flex flex-wrap gap-1 rounded-box bg-rule p-1;
   }
 
   .tab {

@@ -16,8 +16,9 @@
               reader_min_size_value: User::READER_FONT_SIZES.min, reader_max_size_value: User::READER_FONT_SIZES.max } do %>
   <h1 class="sr-only"><%= @book.title %></h1>
   <%# One quiet row: everything but the book's own settings, which sit behind Aa. Under 400px "Library" is
-      only the arrow, so the chapter name has room to be read. %>
-  <div class="mb-2 flex items-center gap-2 sm:mb-4">
+      only the arrow, so the chapter name has room to be read. At large text sizes it wraps to the right, so the
+      right-anchored menus still open on screen. %>
+  <div class="mb-2 flex flex-wrap items-center justify-end gap-2 sm:mb-4">
     <%= link_to books_path, class: "btn btn-quiet btn-small -ml-3 mr-auto shrink-0 px-2" do %>
       <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg>
       <span class="max-[25rem]:sr-only">Library</span>
@@ -41,7 +42,7 @@
     </details>
     <details class="relative shrink-0" data-controller="menu" data-action="click@document->menu#close keydown.esc->menu#close">
       <summary class="btn btn-quiet btn-small list-none px-2.5 font-serif text-base text-ink [&::-webkit-details-marker]:hidden" aria-label="Reading settings">Aa</summary>
-      <div class="card absolute right-0 z-20 mt-1 grid w-64 gap-4 p-4">
+      <div class="card absolute right-0 z-20 mt-1 grid w-[min(16rem,calc(100vw-2rem))] grid-cols-[minmax(0,1fr)] gap-4 p-4">
         <div>
           <label for="reader_font" class="label">Font</label>
           <%= select_tag :reader_font, options_for_select(User::READER_FONTS.map { [ it.capitalize, it ] }, Current.user.reader_font),

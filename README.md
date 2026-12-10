@@ -34,7 +34,7 @@ That's deliberately all there is. No tags, no search, no shelves. I wanted somet
 
 ## Getting started
 
-You'll need Ruby 4.0.10 installed. The version is pinned in `.ruby-version`, so rbenv or asdf will pick it up.
+You'll need Ruby 4.0.10 installed. The version is pinned in `.ruby-version`, so rbenv or asdf will pick it up. Cover thumbnails also need libvips (`sudo apt install libvips42t64` on Ubuntu, `brew install vips` on macOS).
 
 ```bash
 git clone <this repo>
@@ -159,7 +159,7 @@ The account is upgraded to **Pay As You Go**, because Oracle can stop an idle Al
 ### 3. Install the app
 
 ```bash
-sudo apt update && sudo apt install -y build-essential git sqlite3 libsqlite3-dev libssl-dev libyaml-dev libffi-dev zlib1g-dev rustc fail2ban
+sudo apt update && sudo apt install -y build-essential git sqlite3 libsqlite3-dev libssl-dev libyaml-dev libffi-dev zlib1g-dev rustc fail2ban libvips42t64
 git clone https://github.com/rbenv/rbenv.git ~/.rbenv
 git clone https://github.com/rbenv/ruby-build.git ~/.rbenv/plugins/ruby-build
 echo 'eval "$(~/.rbenv/bin/rbenv init - bash)"' >> ~/.bashrc && source ~/.bashrc

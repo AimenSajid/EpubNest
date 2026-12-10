@@ -74,7 +74,7 @@ SQLite ignores `limit:`, which is why lengths are CHECK constraints.
     - Active Storage streams the file from there, so a 50 MB book never sits in app memory, and a shared link is useless after 5 minutes.
     - Don't link to `rails_blob_path`: those signed URLs never expire.
     - The redirect can't use `fresh_when`, because a cached 302 would point at an expired link. The reader downloads the whole EPUB once per open.
-  - `cover` does the same for the card's cover image (404 when there's none).
+  - `cover` does the same for the card's cover image, redirecting to its `:thumb` variant (`resize_to_limit: [ 400, 600 ]`, twice the widest a cover is shown). Active Storage makes it with `image_processing` + libvips on the first request and stores it (404 when there's none). The server needs `libvips42t64`.
 - `BookmarksController` (JSON only: the routes default to `format: :json`) has create, update (the note only) and destroy under `/books/:book_id/bookmarks`. `set_book` is `Current.user.books.find`, then `@book.bookmarks.find`, so someone else's book or bookmark is a 404. Create permits `location`, `label` and `progress`; a racing duplicate hits the unique index and `duplicate_message` "This page is already bookmarked." (409). There's no index: the read page passes the book's bookmarks in as a Stimulus value.
 - `SessionsController` also has `edit_password` / `update_password` at `GET/PATCH /session/password` (linked from the Account page), for the signed-in user (`Current.user`, no id in the URL).
   - The form asks for the current password (`password_challenge`), the new one and a repeat, each `required` and `maxlength` 72.
@@ -187,9 +187,10 @@ Built from `bin/rails generate authentication` and adapted as in the Posts app:
   - models: `User` (presence, email uniqueness, name length at 50 and 51, a blank new password when changing it, reader settings' defaults, allowed values and size range), `Bookmark` (presence, limits, one per page per book, reading order), `Book` (metadata and its fallbacks, the cover both ways and none, file checks, title and author at 255 and 256, location and progress limits, marking read at 100, duplicates, `recent` and `filtered`), each with its DB constraints;
   - books: the library (cards with their progress and cover, a filter tab), the welcome page, `file` (download and 5-minute expiry), `cover` (image, or 404 without one), the reader page with saved settings, place and bookmarks, upload, edit, delete, toggle_read (including a stale tab), and `PATCH /books/:id/progress.json` (success, 422);
   - bookmarks: create (201, duplicate 422), update (note only, 204), destroy (204);
-  - sessions: the change password form, a change (other browsers signed out, this one kept) and a wrong current password (422);
+  - sessions: sign-in (back to the page you asked for, or a wrong password), sign-out, the change password form, a change (other browsers signed out, this one kept) and a wrong current password (422);
   - users: the account page, `PATCH /user.json` (success ignoring other fields, 422), and account deletion with its books and their bookmarks, or a wrong password (422).
-- **Not yet covered:** sign-in and sign-out in `SessionsController`, and `RegistrationsController` beyond the empty form. Rate limits can't trip in specs, because the test env's cache store is `:null_store`.
+  - registrations: sign-up (account and session created, 422), and the sign-up page when already signed in.
+- **Not covered:** the rescue branches when a session can't be saved or destroyed (they'd need stubs). Rate limits can't trip in specs, because the test env's cache store is `:null_store`.
 
 ## Plan
 
@@ -206,7 +207,7 @@ The app was built in increments. Each one is a working, specced slice that ends 
 8. Covers taken from the EPUB. Summaries (`dc:description`) were skipped on 2026-10-12 and can be picked up later.
 9. Change password, which signs out every other browser.
 10. Links removed, so it's only a reading app.
-11. Styling pass (2026-11-18): the "Lending desk" design (DESIGN.md, design/taste.md, `/design-lab/components`), a sepia reader theme, and the reader's Aa menu. A fresh-session `/impeccable critique` (2026-11-18, 24/40, `.impeccable/critique/`) was followed on 2026-11-19 by harden, layout, clarify, adapt, distill and polish passes, and an `audit` (17/20, `.impeccable/audit/`) whose P1s are fixed. The reader h1 and the focus ring in the book were fixed on 2026-11-28, with a CSP. Its other P2s are still open: 44 px-wide reader icon buttons, the reader toolbar, Aa menu and library tabs at 200% text, and resized cover variants (needs `image_processing` + libvips).
+11. Styling pass (2026-11-18): the "Lending desk" design (DESIGN.md, design/taste.md, `/design-lab/components`), a sepia reader theme, and the reader's Aa menu. A fresh-session `/impeccable critique` (2026-11-18, 24/40, `.impeccable/critique/`) was followed on 2026-11-19 by harden, layout, clarify, adapt, distill and polish passes, and an `audit` (17/20, `.impeccable/audit/`) whose P1s are fixed. The reader h1 and the focus ring in the book were fixed on 2026-11-28, with a CSP. Its other P2s were fixed on 2026-12-11: `btn-small` is 44 px wide under a finger, the reader toolbar and library tabs wrap at 200% text, the Aa menu is capped to the screen, and covers are served as thumbnails. Still open: with the root font size doubled at tablet width (how the audit simulates 200% text), the three Continue reading cards are too narrow for their covers; real browser zoom switches to the phone strip there, so it was left.
 
 Dropped on 2026-11-13: making the app installable (PWA, Add to Home Screen). The generator's `apple-mobile-web-app-capable` / `mobile-web-app-capable` meta tags were removed; the icons stay, for browser tabs and bookmarks.
 

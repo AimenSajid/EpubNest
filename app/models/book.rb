@@ -10,7 +10,10 @@ class Book < ApplicationRecord
 
   belongs_to :user
   has_one_attached :epub
-  has_one_attached :cover
+  # Twice the widest the library shows a cover, so it stays sharp on high-density screens.
+  has_one_attached :cover do |attachable|
+    attachable.variant :thumb, resize_to_limit: [ 400, 600 ]
+  end
   has_many :bookmarks, dependent: :destroy
 
   # Fills the title, author, cover and checksum from the uploaded file before they're validated.
