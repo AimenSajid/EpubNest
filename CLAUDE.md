@@ -218,7 +218,9 @@ Dropped on 2026-11-13: making the app installable (PWA, Add to Home Screen). The
    - It speaks one sentence at a time (`Intl.Segmenter`) and turns the page by itself at the end of each page.
    - Pause works by cancelling and remembering the current sentence, then speaking it again on resume.
    - It stops on `disconnect` and pauses when the tab is hidden. iOS Safari reads only while the page is on screen.
-2. **Hosting on an Oracle Cloud Always Free VM.** Render's free tier has no persistent disk, and Cloudflare can't run Ruby.
+2. **Hosting on an Oracle Cloud Always Free VM.** Render's free tier has no persistent disk, and Cloudflare can't run Ruby. Live since 2026-12-11 at https://epubnest.duckdns.org (VM `epubnest`, 145.241.117.154); UptimeRobot is still to set up.
+   - Hardening: SSH keys only, `fail2ban`, automatic security updates, Puma bound to `127.0.0.1`, `storage/` and `~/backups` mode 700, `master.key` mode 600.
+   - The quota policy needs both `standard-a1-core-count` and `standard-a1-core-regional-count` (and the memory pair); the `zero` lines block both.
    - It must be free and never sleep, so free tiers that sleep or lose the disk (Render, Koyeb) are out.
    - The account is upgraded to Pay As You Go (decided 2026-12-07), because Oracle stops idle Always Free VMs on free accounts, and occasional visits don't count as use. Safeguards: a quota policy allowing only the free Ampere allowance and 200 GB of disk, and a $1 monthly budget alerting on actual spend at 10% ($0.10).
    - Ampere A1 VM running Ubuntu, with ports 80 and 443 opened in both the security list and `iptables`.

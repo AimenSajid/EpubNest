@@ -131,11 +131,13 @@ The account is upgraded to **Pay As You Go**, because Oracle can stop an idle Al
   zero compute-core quotas in tenancy
   zero compute-memory quotas in tenancy
   set compute-core quota standard-a1-core-count to 4 in tenancy
+  set compute-core quota standard-a1-core-regional-count to 4 in tenancy
   set compute-memory quota standard-a1-memory-count to 24 in tenancy
+  set compute-memory quota standard-a1-memory-regional-count to 24 in tenancy
   set block-storage quota total-storage-gb to 200 in tenancy
   ```
 
-  The first two lines block every VM shape, and the next two allow only the free Ampere allowance (4 cores, 24 GB). The last one caps disks at the free 200 GB.
+  The first two lines block every VM shape, and the next four allow only the free Ampere allowance (4 cores, 24 GB). Oracle checks Ampere against both a per-domain and a regional count, so both need setting. The last one caps disks at the free 200 GB. Paste it with no blank line at the end, or Oracle reports a syntax error.
 - **A budget alert** emails you if anything is charged at all. In Billing → Budgets, create a monthly budget of $1 on the root compartment, with an alert rule on **actual** spend at 10% ($0.10). A budget only warns; the quota policy is what stops charges.
 
 ### 2. Create the VM
@@ -143,11 +145,12 @@ The account is upgraded to **Pay As You Go**, because Oracle can stop an idle Al
 - Compute → Instances → Create: Ubuntu 24.04, shape `VM.Standard.A1.Flex` with 1 OCPU and 6 GB, the default boot volume, and your SSH key. If it says "out of capacity", try another availability domain or try again later.
 - Open ports 80 and 443 in two places:
   - In the subnet's security list, add ingress rules for TCP 80 and 443 from `0.0.0.0/0`.
-  - On the VM, open them in `iptables`, since Oracle's Ubuntu image rejects everything else:
+  - On the VM, open them in `iptables`, since Oracle's Ubuntu image rejects everything else. The rules must sit above the `REJECT` line, so insert them at its number (5 on Ubuntu 24.04):
 
     ```bash
-    sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
-    sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
+    sudo iptables -L INPUT --line-numbers
+    sudo iptables -I INPUT 5 -m state --state NEW -p tcp --dport 443 -j ACCEPT
+    sudo iptables -I INPUT 5 -m state --state NEW -p tcp --dport 80 -j ACCEPT
     sudo netfilter-persistent save
     ```
 
@@ -156,11 +159,11 @@ The account is upgraded to **Pay As You Go**, because Oracle can stop an idle Al
 ### 3. Install the app
 
 ```bash
-sudo apt update && sudo apt install -y build-essential git sqlite3 libsqlite3-dev libssl-dev libyaml-dev libffi-dev zlib1g-dev
+sudo apt update && sudo apt install -y build-essential git sqlite3 libsqlite3-dev libssl-dev libyaml-dev libffi-dev zlib1g-dev rustc fail2ban
 git clone https://github.com/rbenv/rbenv.git ~/.rbenv
 git clone https://github.com/rbenv/ruby-build.git ~/.rbenv/plugins/ruby-build
 echo 'eval "$(~/.rbenv/bin/rbenv init - bash)"' >> ~/.bashrc && source ~/.bashrc
-rbenv install 4.0.10
+rbenv install 4.0.10 && rbenv global 4.0.10
 
 git clone https://github.com/AimenSajid/EpubNest.git ~/epubnest && cd ~/epubnest
 bundle config set --local deployment true
@@ -168,10 +171,17 @@ bundle config set --local without "development test"
 bundle install
 ```
 
-Copy `config/master.key` from your machine (`scp config/master.key ubuntu@<ip>:epubnest/config/`). It's not in git. Then build the CSS and create the database:
+`fail2ban` bans addresses that keep failing SSH logins. Copy `config/master.key` from your machine; it's not in git, and `umask 077` makes the file readable only by you from the start:
+
+```bash
+ssh ubuntu@<ip> 'umask 077 && cat > ~/epubnest/config/master.key' < config/master.key
+```
+
+Then build the CSS, create the database and lock the folder that holds it and the books:
 
 ```bash
 RAILS_ENV=production bin/rails assets:precompile db:prepare
+chmod 700 storage
 ```
 
 Run Puma under systemd, in `/etc/systemd/system/epubnest.service`:
@@ -186,7 +196,7 @@ User=ubuntu
 WorkingDirectory=/home/ubuntu/epubnest
 Environment=RAILS_ENV=production
 Environment=APP_HOST=<name>.duckdns.org
-ExecStart=/home/ubuntu/.rbenv/shims/bundle exec puma -C config/puma.rb
+ExecStart=/home/ubuntu/.rbenv/shims/bundle exec puma -C config/puma.rb -b tcp://127.0.0.1:3000
 Restart=always
 
 [Install]
@@ -197,7 +207,7 @@ WantedBy=multi-user.target
 sudo systemctl enable --now epubnest
 ```
 
-`APP_HOST` is the only host name the app answers to, so requests with a forged `Host` header are refused.
+`APP_HOST` is the only host name the app answers to, so requests with a forged `Host` header are refused. Puma listens on `127.0.0.1` only, so nothing but Caddy can reach it.
 
 ### 4. HTTPS with Caddy
 
@@ -205,7 +215,7 @@ Install Caddy from [its apt repository](https://caddyserver.com/docs/install#deb
 
 ```
 <name>.duckdns.org {
-  reverse_proxy localhost:3000
+  reverse_proxy 127.0.0.1:3000
 }
 ```
 
@@ -213,7 +223,7 @@ Install Caddy from [its apt repository](https://caddyserver.com/docs/install#deb
 sudo systemctl reload caddy
 ```
 
-Caddy gets and renews the certificate by itself.
+Caddy gets and renews the certificate by itself. If the first attempt failed (ports still closed), `sudo systemctl restart caddy` retries straight away.
 
 ### 5. Health check
 
