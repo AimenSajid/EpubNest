@@ -35,8 +35,10 @@ module ErrorHandling
     respond_with_error "Your form expired. Please try again.", :unprocessable_content
   end
 
+  # Nothing subscribes to Rails.error yet, so the log is where the error and its backtrace end up.
   def unexpected_error(exception)
     Rails.error.report(exception)
+    logger.error("Unexpected error: #{exception.full_message(highlight: false)}")
     respond_with_error "Something went wrong. Please try again.", :internal_server_error
   end
 

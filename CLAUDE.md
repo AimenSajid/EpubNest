@@ -140,13 +140,12 @@ SQLite ignores `limit:`, which is why lengths are CHECK constraints.
 
 ## Styling
 
-**For any UI work, follow `DESIGN.md` (the design source of truth) and `design/taste.md` (the bans and decisions), and Impeccable's rules.** Colors, fonts, sizes, spacing, radius and shadows come from tokens, never hardcoded values in views. Design-only pages (comparison pages, the component sheet) are development-only routes, never linked from the real UI.
+**For any UI work, follow `DESIGN.md` (the design source of truth) and `design/taste.md` (the bans and decisions), and Impeccable's rules.** Colors, fonts, sizes, spacing, radius and shadows come from tokens, never hardcoded values in views.
 
 `app/assets/tailwind/application.css` holds the "Lending desk" tokens (warm paper, plum accent) as `@theme` values: colors `paper`, `page`, `ink`, `muted`, `rule`, `edge` (borders that must be seen), `blank` (missing cover), `accent`, `accent-deep`, `on-accent` and `danger` (destructive and errors only); radii `box` / `inner` / `cover`; shadows `card` / `lift`; `--ease-out`.
 - **Dark mode:** each color is `light-dark(light, dark)`, and `:root` has `color-scheme: light dark`. So the OS setting picks the values, and any element can force one with its own `color-scheme` (the reader's Light / Dark). Views never use `dark:` variants.
 - **Component classes** (`@apply`): `btn` (secondary), `btn-primary`, `btn-quiet`, `btn-danger`, `btn-small`, `label`, `input`, `card`, `link`, `meta`, `badge`, `tabs` / `tab` / `tab-active` (segmented control), `nav-link` / `nav-link-active`, `menu-item`, `empty`, `flash` / `flash-alert`, `cover` / `cover-blank` / `cover-blank-title`, `progress` / `progress-fill`. `btn-small`, `menu-item`, `tab` and `nav-link` grow to 44 px under a finger (`pointer-coarse:`). The reader's themes are `[data-theme]` rules at the end of the file.
 - **Fonts:** Lora (headings, via `font-serif`) and Figtree (everything else, `font-sans`, the body default), self-hosted from `app/assets/fonts` so no request goes to Google.
-- **Component sheet:** `/design-lab/components` (development only, `DesignLabController`) shows every piece in light and dark. Its sample books are `design/samples/books.json`; covers come from `tmp/design-lab/covers` when present.
 - **Class names:** build them from literal strings, never interpolated fragments, so Tailwind's scanner finds them.
 
 ## Errors
@@ -157,7 +156,7 @@ SQLite ignores `limit:`, which is why lengths are CHECK constraints.
   - `ParameterMissing`: via `expect_form`, an all-blank form redirects back with "You can't submit an empty form."
   - `InvalidAuthenticityToken`: an expired form redirects home.
 - Every handler goes through `respond_with_error(message, status, back:)`. JSON requests get `{ "error": message }` with 404, 409, 400, 422 or 500 respectively; browsers are redirected back (`back: true`) or home.
-- A `StandardError` catch-all is registered in production only. On `/` it renders `public/500.html` to avoid a redirect loop.
+- A `StandardError` catch-all is registered in production only. It reports to `Rails.error` and, since nothing subscribes to that, also logs the error with its backtrace (production logs to STDOUT, so on the server `journalctl -u epubnest | grep -A 20 "Unexpected error"` finds it). On `/` it renders `public/500.html` to avoid a redirect loop.
 - Unknown URLs hit the catch-all route `errors#not_found` (JSON gets 404), which is last in the routes and excludes `/rails/*`.
 
 ## Authentication
@@ -207,7 +206,7 @@ The app was built in increments. Each one is a working, specced slice that ends 
 8. Covers taken from the EPUB. Summaries (`dc:description`) were skipped on 2026-10-12 and can be picked up later.
 9. Change password, which signs out every other browser.
 10. Links removed, so it's only a reading app.
-11. Styling pass (2026-11-18): the "Lending desk" design (DESIGN.md, design/taste.md, `/design-lab/components`), a sepia reader theme, and the reader's Aa menu. A fresh-session `/impeccable critique` (2026-11-18, 24/40, `.impeccable/critique/`) was followed on 2026-11-19 by harden, layout, clarify, adapt, distill and polish passes, and an `audit` (17/20, `.impeccable/audit/`) whose P1s are fixed. The reader h1 and the focus ring in the book were fixed on 2026-11-28, with a CSP. Its other P2s were fixed on 2026-12-11: `btn-small` is 44 px wide under a finger, the reader toolbar and library tabs wrap at 200% text, the Aa menu is capped to the screen, and covers are served as thumbnails. Still open: with the root font size doubled at tablet width (how the audit simulates 200% text), the three Continue reading cards are too narrow for their covers; real browser zoom switches to the phone strip there, so it was left.
+11. Styling pass (2026-11-18): the "Lending desk" design (DESIGN.md, design/taste.md, and a development-only component sheet, removed on 2026-12-11), a sepia reader theme, and the reader's Aa menu. A fresh-session `/impeccable critique` (2026-11-18, 24/40, `.impeccable/critique/`) was followed on 2026-11-19 by harden, layout, clarify, adapt, distill and polish passes, and an `audit` (17/20, `.impeccable/audit/`) whose P1s are fixed. The reader h1 and the focus ring in the book were fixed on 2026-11-28, with a CSP. Its other P2s were fixed on 2026-12-11: `btn-small` is 44 px wide under a finger, the reader toolbar and library tabs wrap at 200% text, the Aa menu is capped to the screen, and covers are served as thumbnails. Still open: with the root font size doubled at tablet width (how the audit simulates 200% text), the three Continue reading cards are too narrow for their covers; real browser zoom switches to the phone strip there, so it was left.
 
 Dropped on 2026-11-13: making the app installable (PWA, Add to Home Screen). The generator's `apple-mobile-web-app-capable` / `mobile-web-app-capable` meta tags were removed; the icons stay, for browser tabs and bookmarks.
 
@@ -219,18 +218,7 @@ Dropped on 2026-11-13: making the app installable (PWA, Add to Home Screen). The
    - It speaks one sentence at a time (`Intl.Segmenter`) and turns the page by itself at the end of each page.
    - Pause works by cancelling and remembering the current sentence, then speaking it again on resume.
    - It stops on `disconnect` and pauses when the tab is hidden. iOS Safari reads only while the page is on screen.
-2. **Hosting on an Oracle Cloud Always Free VM.** Render's free tier has no persistent disk, and Cloudflare can't run Ruby. Live since 2026-12-11 at https://epubnest.duckdns.org (VM `epubnest`, 145.241.117.154); UptimeRobot is still to set up.
-   - Hardening: SSH keys only, `fail2ban`, automatic security updates, Puma bound to `127.0.0.1`, `storage/` and `~/backups` mode 700, `master.key` mode 600.
-   - The quota policy needs both `standard-a1-core-count` and `standard-a1-core-regional-count` (and the memory pair); the `zero` lines block both.
-   - It must be free and never sleep, so free tiers that sleep or lose the disk (Render, Koyeb) are out.
-   - The account is upgraded to Pay As You Go (decided 2026-12-07), because Oracle stops idle Always Free VMs on free accounts, and occasional visits don't count as use. Safeguards: a quota policy allowing only the free Ampere allowance and 200 GB of disk, and a $1 monthly budget alerting on actual spend at 10% ($0.10).
-   - Ampere A1 VM running Ubuntu, with ports 80 and 443 opened in both the security list and `iptables`.
-   - A DuckDNS subdomain, with Caddy getting HTTPS automatically. Puma runs under systemd with `APP_HOST`, which production adds to `config.hosts` (`/up` is excluded).
-   - Production uses `database: storage/production.sqlite3`.
-   - No per-user upload limit (decided 2026-12-07): a full disk could take the site down but can't cost money.
-   - UptimeRobot (free) checks `/up` every 5 minutes and emails when it's down.
-   - Nightly backups with `sqlite3 .backup` and a tarball of `storage/`, kept a week.
-   - The deploy and update steps are in the README's Deploying section rather than a script.
+2. **Hosting** (live since 2026-12-11 at https://epubnest.duckdns.org): an Oracle Cloud Always Free VM, because it's free and never sleeps (Render and Koyeb sleep or lose the disk; Cloudflare can't run Ruby). Production uses `storage/production.sqlite3` and adds `APP_HOST` to `config.hosts` (`/up` excluded). No per-user upload limit (decided 2026-12-07). The server, its hardening, the Oracle safeguards and the deploy and update steps are in `DEPLOYMENT.md`, which is local only (`.git/info/exclude`) and never goes to GitHub. UptimeRobot is still to set up.
 3. **Offline reading (on hold).** It would need its own service worker. Without the app being installed, Safari clears a site's data after 7 days unused. Decide whether to keep it.
 
 ### Housekeeping

@@ -106,7 +106,7 @@ components:
 
 The direction came from the explore-variants process (Phase 3): five directions, three variations, then a tweaks panel. References are in `design/references/notes.md` (Apple Books, Libby, Oku, iA Writer, Are.na). Bans and decisions are in `design/taste.md`.
 
-Implementation: tokens are Tailwind v4 `@theme` values in `app/assets/tailwind/application.css`; component classes are `@apply` classes in the same file. The live component sheet is `/design-lab/components` (development only).
+Implementation: tokens are Tailwind v4 `@theme` values in `app/assets/tailwind/application.css`; component classes are `@apply` classes in the same file.
 
 ## Colors
 
