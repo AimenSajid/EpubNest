@@ -24,7 +24,7 @@ gem "bcrypt", "~> 3.1.7"
 gem "rubyzip", require: "zip"
 
 # Shrinks covers to the size the library shows them (needs libvips installed)
-gem "image_processing", "~> 2.0", ">= 2.0.3"
+gem "image_processing", "~> 2.3"
 gem "ruby-vips", "~> 2.0", require: false # loaded by Active Storage when it makes a thumbnail, so booting doesn't need libvips
 
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
